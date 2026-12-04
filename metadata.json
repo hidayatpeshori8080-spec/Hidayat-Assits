@@ -1,0 +1,6 @@
+{
+  "name": "Hidayat AI",
+  "description": "Multilingual owner-verified AI voice assistant (Urdu, Pashto, English) with animated AI Orb launcher, Camera OCR translation, guided permission setup, and exportable Android Kotlin/Jetpack Compose source project.",
+  "requestFramePermissions": ["microphone", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
