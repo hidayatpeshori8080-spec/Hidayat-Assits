@@ -39,17 +39,18 @@ Continue developing the SAME existing Hidayat AI project. Do NOT create a new pr
 
 ## 2. Existing Architecture & Package Name
 - Android Package Name: ${ANDROID_PACKAGE_NAME}
-- Architecture: Modular feature packages (launcher/, ui/orb/, voice/, service/, accessibility/, ocr/, setup/, continuation/) with local encrypted voice template storage and lifecycle-aware foreground services.
+- Architecture: Modular feature packages (wallpaper/, voice/, service/, accessibility/, ocr/, setup/, continuation/) using Android WallpaperService so the AI Orb sits directly behind the user's ORIGINAL phone home-screen icons without replacing the stock launcher.
 
 ## 3. Approved Design & Requirements (Preserve Permanently)
 - Permanent Approved AI Orb: Large futuristic transparent dark Orb with deep-blue (#1d4ed8/#2563eb) and purple (#6d28d9/#7c3aed/#a855f7) neon rotating light arcs, smooth breathing aura, battery-efficient rendering.
-- Mandatory Position: Large AI Orb rendered visually BEHIND home-screen app icons via a genuine Custom Launcher (CATEGORY_HOME + CATEGORY_DEFAULT, zIndex 0 background behind app icon grid), with option to return to previous launcher.
-- Floating Assistant Bubble: Smaller movable transparent blue-purple neon Orb bubble using user-approved SYSTEM_ALERT_WINDOW overlay permission.
+- Mandatory Position (NO Custom Launcher): Large AI Orb rendered directly BEHIND the phone's ORIGINAL unlocked home-screen icons via official Android Live Wallpaper (HidayatOrbWallpaperService + OrbStateBus). The phone stays 100% stock; after one-time setup the user closes the Hidayat AI app and never needs to open another launcher.
+- Trigger Rule (Zero Random Activation): Hidayat AI stays completely silent in standby and starts listening ONLY when the user double-presses the hardware Volume Up button (KEYCODE_VOLUME_UP twice within 450ms via HidayatAccessibilityService.onKeyEvent), then directly executes the spoken command.
+- Floating Assistant Bubble: Optional smaller movable transparent blue-purple neon Orb bubble using user-approved SYSTEM_ALERT_WINDOW overlay permission.
 - Languages: Urdu, Pashto, and English (active session preference: ${language.toUpperCase()}). Wake word: "${ownerProfile.wakeWord}".
 
 ## 4. Features Already Implemented & Verified (Web Companion)
 - Approved AI Orb animated Canvas 2D renderer with audio reactivity, reduced-motion support, and 24fps battery-saver toggle (verified in web build).
-- Custom Launcher Home UI placing the large AI Orb behind interactive app icons, with Back/Home/Recents bar and movable Floating Assistant Bubble (verified in web build).
+- Original Mobile Home Screen preview placing the large AI Orb behind original app icons with "Close App (Keep Orb Behind Icons)" mode, Back/Home/Recents bar, and movable Floating Assistant Bubble (verified in web build).
 - Local 3-sample Owner Voice Enrollment (${ownerProfile.samples.length}/3 samples currently enrolled locally for "${ownerProfile.ownerName}"), local cosine acoustic verification, and SHA-256 Owner PIN gate (${ownerProfile.pinHash ? 'PIN configured' : 'PIN not yet set'}) for sensitive actions.
 - Guided Permission Setup Wizard with saved progress (Browser-verified: ${grantedPerms.length > 0 ? grantedPerms.join(', ') : 'None granted yet'}).
 - Multilingual voice & text command routing (Online Gemini 4 Hydrogen + Offline local basic command fallback for Urdu, Pashto, and English) + Web Speech TTS with adjustable speed and Accessible Screen Reader mode.

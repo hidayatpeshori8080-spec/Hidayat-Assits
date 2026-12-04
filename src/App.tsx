@@ -92,6 +92,17 @@ const DEFAULT_PERMISSIONS: PermissionItemState[] = [
     status: 'android_manual',
   },
   {
+    id: 'live_wallpaper',
+    title: 'AI Orb Live Wallpaper (Behind Original Icons)',
+    androidPermission: 'BIND_WALLPAPER',
+    settingsIntent: 'WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER',
+    description:
+      'Places the animated deep-blue and purple AI Orb directly behind your phone’s original home-screen icons without replacing your stock launcher. Tap Set Wallpaper once, then close the Hidayat AI app.',
+    required: true,
+    platform: 'android_only',
+    status: 'android_manual',
+  },
+  {
     id: 'overlay',
     title: 'Display Over Other Apps',
     androidPermission: 'SYSTEM_ALERT_WINDOW',
@@ -773,6 +784,29 @@ export default function App() {
     }
   }, [language, offlineMode, processCommand, updatePermission]);
 
+  // Real keyboard Volume + double-press (+ / = / AudioVolumeUp within 550ms) activation
+  const lastKeyVolUpRef = useRef(0);
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+        return;
+      }
+      if (e.key === '+' || e.key === '=' || e.key === 'AudioVolumeUp') {
+        const now = performance.now();
+        if (now - lastKeyVolUpRef.current <= 550) {
+          lastKeyVolUpRef.current = 0;
+          e.preventDefault();
+          void triggerVoiceListen();
+        } else {
+          lastKeyVolUpRef.current = now;
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [triggerVoiceListen]);
+
   const handleLaunchApp = (app: LauncherAppItem) => {
     const open = () => {
       if (app.id === 'camera') {
@@ -798,7 +832,7 @@ export default function App() {
   };
 
   const navItems: Array<{ id: NavSection; label: string; icon: typeof Home }> = [
-    { id: 'launcher', label: 'Launcher', icon: Home },
+    { id: 'launcher', label: 'Home Orb', icon: Home },
     { id: 'setup', label: 'Voice Setup', icon: ShieldCheck },
     { id: 'ocr', label: 'Camera OCR', icon: Camera },
     { id: 'android', label: 'Android Code', icon: Code2 },

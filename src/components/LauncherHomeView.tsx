@@ -228,7 +228,30 @@ export function LauncherHomeView({
   errorBanner,
 }: LauncherHomeViewProps) {
   const [commandInput, setCommandInput] = useState('');
-  const [isDefaultLauncherSim, setIsDefaultLauncherSim] = useState(true);
+  const [appMinimizedToOriginalHome, setAppMinimizedToOriginalHome] = useState(false);
+  const [volPressArmed, setVolPressArmed] = useState(false);
+  const lastVolPressRef = React.useRef(0);
+  const volResetTimerRef = React.useRef<number | null>(null);
+
+  const handleVolumeUpTriggerPress = () => {
+    const now = performance.now();
+    if (volResetTimerRef.current !== null) {
+      window.clearTimeout(volResetTimerRef.current);
+      volResetTimerRef.current = null;
+    }
+    if (now - lastVolPressRef.current <= 550) {
+      lastVolPressRef.current = 0;
+      setVolPressArmed(false);
+      onTriggerVoiceListen();
+      return;
+    }
+    lastVolPressRef.current = now;
+    setVolPressArmed(true);
+    volResetTimerRef.current = window.setTimeout(() => {
+      setVolPressArmed(false);
+      lastVolPressRef.current = 0;
+    }, 550);
+  };
 
   const activeApp = LAUNCHER_APPS.find((a) => a.id === activeAppId) ?? null;
 
@@ -247,21 +270,25 @@ export function LauncherHomeView({
 
   const stateHeadline =
     orbState === 'listening'
-      ? 'Listening for your voice...'
+      ? 'Listening for your command...'
       : orbState === 'processing'
-        ? 'Understanding command...'
+        ? 'Executing your command...'
         : orbState === 'speaking'
           ? 'Speaking response...'
-          : `Say "${ownerProfile.wakeWord}" or tap the Orb`;
+          : volPressArmed
+            ? 'Press Volume + once more to start speaking'
+            : 'Standby (Silent) — Press Volume + twice to speak';
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-      {/* LEFT COLUMN: Custom Home-Screen Launcher with Approved AI Orb BEHIND App Icons */}
+      {/* LEFT COLUMN: Original Mobile Home Screen with Approved AI Orb Live Wallpaper BEHIND Original Icons */}
       <section
-        aria-label="Hidayat AI Custom Home-Screen Launcher"
-        className="lg:col-span-7 relative rounded-3xl border border-slate-800/90 bg-[#0a0e1c] overflow-hidden flex flex-col justify-between min-h-[540px] lg:min-h-[660px]"
+        aria-label="Original Mobile Home Screen with Hidayat AI Orb Wallpaper"
+        className={`${
+          appMinimizedToOriginalHome ? 'lg:col-span-12 max-w-4xl mx-auto w-full' : 'lg:col-span-7'
+        } relative rounded-3xl border border-slate-800/90 bg-[#0a0e1c] overflow-hidden flex flex-col justify-between min-h-[540px] lg:min-h-[660px]`}
       >
-        {/* Background Layer (z-0): Permanent Approved Large Futuristic AI Orb BEHIND home-screen app icons */}
+        {/* Background Layer (z-0): Permanent Approved Large Futuristic AI Orb rendered as Live Wallpaper BEHIND original mobile icons */}
         <div
           className="absolute inset-0 z-0 flex items-center justify-center pointer-events-none"
           aria-hidden="true"
@@ -277,14 +304,14 @@ export function LauncherHomeView({
           </div>
         </div>
 
-        {/* Top Launcher Header Strip (z-10) */}
+        {/* Top Strip (z-10) */}
         <div className="relative z-10 px-5 pt-5 pb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white">
-              Hidayat Launcher Home
+              {appMinimizedToOriginalHome ? 'Original Mobile Home Screen' : 'Hidayat Orb Home Preview'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-              <span>{isDefaultLauncherSim ? 'Default Home Layer Active' : 'System Launcher Restored'}</span>
+              <span>Live Wallpaper Layer Active Behind Original Icons</span>
               <span className="mx-2 text-slate-600" aria-hidden="true">·</span>
               <span>
                 {ownerProfile.samples.length >= 3
@@ -298,10 +325,14 @@ export function LauncherHomeView({
 
           <button
             type="button"
-            onClick={() => setIsDefaultLauncherSim((v) => !v)}
-            className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-700/80 bg-[#0c1122]/85 backdrop-blur-md text-xs font-medium text-slate-200 hover:bg-slate-800/90 transition-colors whitespace-nowrap shrink-0"
+            onClick={() => setAppMinimizedToOriginalHome((v) => !v)}
+            className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-medium transition-colors whitespace-nowrap shrink-0 backdrop-blur-md ${
+              appMinimizedToOriginalHome
+                ? 'border-blue-500/50 bg-blue-600/25 text-blue-100 hover:bg-blue-600/35'
+                : 'border-slate-700/80 bg-[#0c1122]/85 text-slate-200 hover:bg-slate-800/90'
+            }`}
           >
-            {isDefaultLauncherSim ? 'Return to Previous Launcher' : 'Set as Default Launcher'}
+            {appMinimizedToOriginalHome ? 'Reopen Companion UI' : 'Close App (Keep Orb Behind Icons)'}
           </button>
         </div>
 
@@ -407,6 +438,20 @@ export function LauncherHomeView({
                 )}
                 <button
                   type="button"
+                  onClick={handleVolumeUpTriggerPress}
+                  aria-label="Press Volume Plus twice to activate Hidayat AI"
+                  title="Press twice quickly (or press + key twice)"
+                  className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                    volPressArmed
+                      ? 'border-blue-400 bg-blue-600/30 text-blue-100'
+                      : 'border-slate-700 bg-[#0d1428] hover:bg-slate-800 text-slate-200'
+                  }`}
+                >
+                  <Volume2 className="w-4 h-4" />
+                  {volPressArmed ? 'Vol + (1/2)' : 'Vol + ×2'}
+                </button>
+                <button
+                  type="button"
                   onClick={onTriggerVoiceListen}
                   aria-label={orbState === 'listening' ? 'Stop listening' : 'Start voice listening'}
                   className={`min-h-[44px] px-4 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
@@ -490,6 +535,7 @@ export function LauncherHomeView({
       </section>
 
       {/* RIGHT COLUMN: Multilingual Interaction Console, Accessibility & Quick Commands */}
+      {!appMinimizedToOriginalHome && (
       <section
         aria-label="Multilingual Voice Console and Controls"
         className="lg:col-span-5 rounded-3xl border border-slate-800/90 bg-[#0d1222] flex flex-col justify-between min-h-[540px] lg:min-h-[660px]"
@@ -690,6 +736,7 @@ export function LauncherHomeView({
           </form>
         </div>
       </section>
+      )}
     </div>
   );
 }

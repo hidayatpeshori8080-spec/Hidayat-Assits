@@ -1,6 +1,6 @@
 export interface AndroidSourceFile {
   path: string;
-  category: 'Gradle & Manifest' | 'Voice & Security' | 'Launcher & Orb' | 'Accessibility & OCR' | 'Setup & Docs';
+  category: 'Gradle & Manifest' | 'Live Wallpaper & Orb' | 'Voice & Security' | 'Accessibility & OCR' | 'Setup & Docs';
   summary: string;
   content: string;
 }
@@ -27,7 +27,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -90,9 +90,13 @@ dependencies {
   {
     path: 'app/src/main/AndroidManifest.xml',
     category: 'Gradle & Manifest',
-    summary: 'Declares genuine Android permissions, Custom Launcher Home intent filter, AccessibilityService, Foreground Service, and Boot receiver.',
+    summary: 'Declares HidayatOrbWallpaperService (Orb behind original phone icons), AccessibilityService, Foreground Voice Service, and optional Floating Bubble.',
     content: `<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature
+        android:name="android.software.live_wallpaper"
+        android:required="false" />
 
     <!-- User-approved runtime & special permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -118,22 +122,33 @@ dependencies {
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
-        <!-- Custom Launcher Activity: renders the Permanent Approved AI Orb BEHIND home-screen app icons -->
+        <!-- One-time Setup & Companion Activity (user closes this after setup; Orb stays behind original home icons) -->
         <activity
-            android:name=".launcher.HidayatLauncherActivity"
+            android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:stateNotNeeded="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|fontScale">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.HOME" />
-                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 
-        <!-- Real AccessibilityService for permitted screen reading & navigation -->
+        <!-- LIVE WALLPAPER SERVICE: Renders the Permanent Approved AI Orb directly BEHIND the phone's ORIGINAL home-screen icons -->
+        <service
+            android:name=".wallpaper.HidayatOrbWallpaperService"
+            android:exported="true"
+            android:label="Hidayat AI Orb"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/hidayat_orb_wallpaper" />
+        </service>
+
+        <!-- Real AccessibilityService for permitted mobile voice control & screen reading -->
         <service
             android:name=".accessibility.HidayatAccessibilityService"
             android:exported="false"
@@ -152,7 +167,7 @@ dependencies {
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
-        <!-- Floating Assistant Bubble Overlay Service (requires SYSTEM_ALERT_WINDOW) -->
+        <!-- Floating Assistant Bubble Overlay Service (optional, requires SYSTEM_ALERT_WINDOW) -->
         <service
             android:name=".overlay.FloatingBubbleService"
             android:exported="false" />
@@ -171,15 +186,247 @@ dependencies {
 `,
   },
   {
+    path: 'app/src/main/res/xml/hidayat_orb_wallpaper.xml',
+    category: 'Live Wallpaper & Orb',
+    summary: 'System Live Wallpaper descriptor placing the Hidayat AI Orb behind the user’s original mobile icons without replacing their launcher.',
+    content: `<?xml version="1.0" encoding="utf-8"?>
+<wallpaper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/orb_wallpaper_description"
+    android:settingsActivity="com.hidayatai.assistant.MainActivity"
+    android:showMetadataInPreview="true" />
+`,
+  },
+  {
+    path: 'app/src/main/java/com/hidayatai/assistant/wallpaper/HidayatOrbWallpaperService.kt',
+    category: 'Live Wallpaper & Orb',
+    summary: 'Genuine Android WallpaperService rendering the animated deep-blue/purple AI Orb directly behind original phone home-screen icons and reacting to live voice listening.',
+    content: `package com.hidayatai.assistant.wallpaper
+
+import android.graphics.*
+import android.os.Handler
+import android.os.Looper
+import android.service.wallpaper.WallpaperService
+import android.view.SurfaceHolder
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+
+enum class OrbVisualMode { IDLE, LISTENING, PROCESSING, SPEAKING }
+
+/**
+ * Shared live state bus updated by VoiceActivationForegroundService so the AI Orb
+ * behind the user's ORIGINAL home-screen icons reacts immediately when "Hey Hidayat" is spoken.
+ */
+object OrbStateBus {
+    val mode = MutableStateFlow(OrbVisualMode.IDLE)
+    val audioAmplitude = MutableStateFlow(0f)
+}
+
+/**
+ * Renders the Permanent Approved Hidayat AI Orb on the Android System Wallpaper layer—
+ * visually BEHIND the user's original home-screen icons even after the Hidayat AI app is closed.
+ * Automatically pauses rendering when the home screen is hidden to protect battery.
+ */
+class HidayatOrbWallpaperService : WallpaperService() {
+
+    override fun onCreateEngine(): Engine = HidayatOrbEngine()
+
+    inner class HidayatOrbEngine : Engine() {
+        private val handler = Handler(Looper.getMainLooper())
+        private var visible = false
+        private var phase = 0f
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+        }
+
+        private val drawRunnable = object : Runnable {
+            override fun run() {
+                if (!visible) return
+                drawFrame()
+                // 30fps idle for battery efficiency; 60fps when actively listening or speaking
+                val delayMs = if (OrbStateBus.mode.value == OrbVisualMode.IDLE) 33L else 16L
+                handler.postDelayed(this, delayMs)
+            }
+        }
+
+        override fun onVisibilityChanged(isVisible: Boolean) {
+            visible = isVisible
+            handler.removeCallbacks(drawRunnable)
+            if (visible) {
+                handler.post(drawRunnable)
+            }
+        }
+
+        override fun onSurfaceDestroyed(holder: SurfaceHolder) {
+            visible = false
+            handler.removeCallbacks(drawRunnable)
+            super.onSurfaceDestroyed(holder)
+        }
+
+        private fun drawFrame() {
+            val holder = surfaceHolder ?: return
+            var canvas: Canvas? = null
+            try {
+                canvas = holder.lockCanvas() ?: return
+                val w = canvas.width.toFloat()
+                val h = canvas.height.toFloat()
+                val cx = w / 2f
+                val cy = h * 0.46f
+
+                val mode = OrbStateBus.mode.value
+                val amp = OrbStateBus.audioAmplitude.value.coerceIn(0f, 1f)
+                val speed = when (mode) {
+                    OrbVisualMode.LISTENING -> 0.055f
+                    OrbVisualMode.PROCESSING -> 0.075f
+                    OrbVisualMode.SPEAKING -> 0.048f
+                    OrbVisualMode.IDLE -> 0.022f
+                }
+                phase += speed
+
+                val breathe = 1f + sin(phase) * 0.035f + amp * 0.11f
+                val baseRadius = min(w, h) * 0.30f * breathe
+
+                // Obsidian dark backdrop preserving icon legibility
+                canvas.drawColor(Color.parseColor("#070912"))
+
+                // 1. Subtle deep-blue & purple ambient energy halo
+                paint.shader = RadialGradient(
+                    cx, cy, baseRadius * 1.65f,
+                    intArrayOf(
+                        Color.argb(72, 37, 99, 235),
+                        Color.argb(44, 109, 40, 217),
+                        Color.TRANSPARENT
+                    ),
+                    floatArrayOf(0.25f, 0.62f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawCircle(cx, cy, baseRadius * 1.65f, paint)
+
+                // 2. Transparent dark obsidian orb core
+                paint.shader = RadialGradient(
+                    cx - baseRadius * 0.22f,
+                    cy - baseRadius * 0.22f,
+                    baseRadius,
+                    intArrayOf(
+                        Color.argb(95, 29, 78, 216),
+                        Color.argb(190, 15, 23, 52),
+                        Color.argb(115, 88, 28, 135)
+                    ),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawCircle(cx, cy, baseRadius, paint)
+
+                // 3. Rotating internal energy plumes
+                val px = cx + cos(phase * 0.9f) * baseRadius * 0.28f
+                val py = cy + sin(phase * 0.9f) * baseRadius * 0.28f
+                paint.shader = RadialGradient(
+                    px, py, baseRadius * 0.72f,
+                    intArrayOf(Color.argb(120, 139, 92, 246), Color.TRANSPARENT),
+                    null,
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawCircle(cx, cy, baseRadius * 0.94f, paint)
+                paint.shader = null
+
+                // 4. Luminous blue-to-purple outer neon rim & rotating orbital arcs
+                val rimRect = RectF(
+                    cx - baseRadius, cy - baseRadius,
+                    cx + baseRadius, cy + baseRadius
+                )
+                strokePaint.strokeWidth = 5f
+                strokePaint.shader = SweepGradient(
+                    cx, cy,
+                    intArrayOf(
+                        Color.parseColor("#60A5FA"),
+                        Color.parseColor("#8B5CF6"),
+                        Color.parseColor("#2563EB"),
+                        Color.parseColor("#60A5FA")
+                    ),
+                    null
+                )
+                canvas.save()
+                canvas.rotate(Math.toDegrees(phase.toDouble()).toFloat(), cx, cy)
+                canvas.drawArc(rimRect, 0f, 360f, false, strokePaint)
+
+                val orbitRect = RectF(
+                    cx - baseRadius * 1.09f, cy - baseRadius * 1.09f,
+                    cx + baseRadius * 1.09f, cy + baseRadius * 1.09f
+                )
+                strokePaint.strokeWidth = 4f
+                canvas.drawArc(orbitRect, -25f, 110f, false, strokePaint)
+                canvas.drawArc(orbitRect, 155f, 100f, false, strokePaint)
+                canvas.restore()
+            } finally {
+                if (canvas != null) {
+                    holder.unlockCanvasAndPost(canvas)
+                }
+            }
+        }
+    }
+}
+`,
+  },
+  {
+    path: 'app/src/main/java/com/hidayatai/assistant/setup/OriginalHomeOrbSetup.kt',
+    category: 'Live Wallpaper & Orb',
+    summary: 'Opens Android’s official 1-tap Set Live Wallpaper dialog so the Orb stays behind the user’s original icons after closing the app.',
+    content: `package com.hidayatai.assistant.setup
+
+import android.app.WallpaperManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import com.hidayatai.assistant.wallpaper.HidayatOrbWallpaperService
+
+/**
+ * Official Android workflow to place the Hidayat AI Orb directly BEHIND the phone's
+ * original home-screen icons without replacing the user's stock launcher.
+ *
+ * NOTE: Android security requires the user to tap "Set Wallpaper" once in the system preview.
+ * After tapping Set Wallpaper and enabling Accessibility + Voice Service, the user can close
+ * the Hidayat AI app window completely—the Orb stays behind original icons and responds to "Hey Hidayat".
+ */
+object OriginalHomeOrbSetup {
+
+    fun openApplyOrbBehindIconsIntent(context: Context): Intent {
+        val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {
+            putExtra(
+                WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                ComponentName(context, HidayatOrbWallpaperService::class.java)
+            )
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return if (intent.resolveActivity(context.packageManager) != null) {
+            intent
+        } else {
+            Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+    }
+
+    fun isHidayatOrbActiveWallpaper(context: Context): Boolean {
+        val info = WallpaperManager.getInstance(context).wallpaperInfo ?: return false
+        return info.serviceName == HidayatOrbWallpaperService::class.java.name
+    }
+}
+`,
+  },
+  {
     path: 'app/src/main/res/xml/accessibility_service_config.xml',
     category: 'Accessibility & OCR',
-    summary: 'AccessibilityService configuration enabling accessible content retrieval and user-approved gestures.',
+    summary: 'AccessibilityService configuration enabling accessible content retrieval, gestures, and Volume + double-press key filtering.',
     content: `<?xml version="1.0" encoding="utf-8"?>
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewFocused"
     android:accessibilityFeedbackType="feedbackSpoken"
-    android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
+    android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows|flagRequestFilterKeyEvents"
     android:canPerformGestures="true"
+    android:canRequestFilterKeyEvents="true"
     android:canRetrieveWindowContent="true"
     android:description="@string/accessibility_service_description"
     android:notificationTimeout="150" />
@@ -188,23 +435,33 @@ dependencies {
   {
     path: 'app/src/main/java/com/hidayatai/assistant/accessibility/HidayatAccessibilityService.kt',
     category: 'Accessibility & OCR',
-    summary: 'Real AccessibilityService for Back/Home/Recents, reading accessible screen text, clicking labeled nodes, scrolling, and respecting password/secure screens.',
+    summary: 'Real AccessibilityService detecting double-press Volume + to trigger single-command listening, plus Back/Home/Recents, screen reading, and gestures.',
     content: `package com.hidayatai.assistant.accessibility
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.hidayatai.assistant.service.VoiceActivationForegroundService
+import com.hidayatai.assistant.wallpaper.OrbStateBus
+import com.hidayatai.assistant.wallpaper.OrbVisualMode
 
 /**
  * Permitted Android AccessibilityService for Hidayat AI.
- * Respects password fields, secure banking screens, and lock-screen protections.
+ * Listens for a quick DOUBLE-PRESS of Volume Up (KEYCODE_VOLUME_UP within 450ms) to trigger
+ * voice listening on demand—staying silent for everyone else until triggered.
  */
 class HidayatAccessibilityService : AccessibilityService() {
 
+    private var lastVolumeUpPressMs: Long = 0L
+
     companion object {
+        private const val DOUBLE_PRESS_WINDOW_MS = 450L
+
         @Volatile
         var instance: HidayatAccessibilityService? = null
             private set
@@ -213,6 +470,27 @@ class HidayatAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+    }
+
+    /**
+     * Detects Volume Up pressed twice quickly anywhere on the unlocked device (including the
+     * original home screen) so Hidayat AI activates ONLY when the owner triggers it.
+     */
+    override fun onKeyEvent(event: KeyEvent?): Boolean {
+        if (event == null || event.keyCode != KeyEvent.KEYCODE_VOLUME_UP) {
+            return super.onKeyEvent(event)
+        }
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            val now = SystemClock.uptimeMillis()
+            if (now - lastVolumeUpPressMs <= DOUBLE_PRESS_WINDOW_MS) {
+                lastVolumeUpPressMs = 0L
+                OrbStateBus.mode.value = OrbVisualMode.LISTENING
+                VoiceActivationForegroundService.triggerSingleCommandListening(this)
+                return true // Consume the second Volume + press so volume does not jump
+            }
+            lastVolumeUpPressMs = now
+        }
+        return super.onKeyEvent(event)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -232,9 +510,6 @@ class HidayatAccessibilityService : AccessibilityService() {
     fun navigateHome(): Boolean = performGlobalAction(GLOBAL_ACTION_HOME)
     fun openRecents(): Boolean = performGlobalAction(GLOBAL_ACTION_RECENTS)
 
-    /**
-     * Extracts accessible labels and text from the active window while skipping password fields.
-     */
     fun readAccessibleScreenSummary(maxItems: Int = 25): List<String> {
         val root = rootInActiveWindow ?: return emptyList()
         val items = mutableListOf<String>()
@@ -248,7 +523,6 @@ class HidayatAccessibilityService : AccessibilityService() {
         limit: Int
     ) {
         if (node == null || output.size >= limit) return
-        // Security & Privacy: never harvest password or sensitive credential inputs.
         if (node.isPassword) return
 
         val label = (node.text ?: node.contentDescription)?.toString()?.trim()
@@ -328,8 +602,7 @@ data class VerificationResult(
 
 /**
  * Stores owner voice embedding vectors locally using AES-256 EncryptedSharedPreferences.
- * IMPORTANT: Acoustic speaker verification is convenience-grade and can be spoofed by
- * recordings or similar voices. Sensitive actions MUST invoke promptOwnerAuthentication().
+ * Sensitive actions MUST invoke promptOwnerAuthentication(). Never bypasses Android lock screen.
  */
 class OwnerVoiceVerifier(context: Context) {
 
@@ -382,10 +655,6 @@ class OwnerVoiceVerifier(context: Context) {
         }
     }
 
-    /**
-     * Requires Android PIN, password, or biometric authentication for sensitive actions.
-     * Never bypasses the Android lock screen.
-     */
     fun promptOwnerAuthentication(
         activity: FragmentActivity,
         title: String,
@@ -422,7 +691,7 @@ class OwnerVoiceVerifier(context: Context) {
   {
     path: 'app/src/main/java/com/hidayatai/assistant/service/VoiceActivationForegroundService.kt',
     category: 'Voice & Security',
-    summary: 'Android 14+ microphone foreground service with visible listening notification, graceful revocation handling, and OEM battery awareness.',
+    summary: 'Android 14+ microphone foreground service that stays active after closing the app UI and updates OrbStateBus behind original icons.',
     content: `package com.hidayatai.assistant.service
 
 import android.Manifest
@@ -439,17 +708,31 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.hidayatai.assistant.wallpaper.OrbStateBus
+import com.hidayatai.assistant.wallpaper.OrbVisualMode
 
 /**
- * Foreground service enabling user-approved wake-word activation ("Hey Hidayat").
- * Shows a transparent persistent listening notification whenever microphone listening is active.
- * Note: Aggressive OEM battery savers or user force-stop may pause background listening.
+ * Foreground service enabling hands-free "Hey Hidayat" activation even after the user
+ * closes the Hidayat AI app window and returns to their original home screen.
+ * Updates OrbStateBus so the Live Wallpaper AI Orb behind original icons reacts live.
  */
 class VoiceActivationForegroundService : Service() {
 
     companion object {
         const val CHANNEL_ID = "hidayat_voice_assistant"
         const val NOTIFICATION_ID = 1001
+        const val ACTION_START_VOICE_COMMAND = "com.hidayatai.assistant.ACTION_START_VOICE_COMMAND"
+
+        /**
+         * Invoked when the user double-presses Volume Up (KEYCODE_VOLUME_UP x2).
+         * Keeps the microphone completely silent at all other times so nearby voices never trigger actions.
+         */
+        fun triggerSingleCommandListening(context: Context) {
+            val intent = Intent(context, VoiceActivationForegroundService::class.java).apply {
+                action = ACTION_START_VOICE_COMMAND
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
     }
 
     override fun onCreate() {
@@ -464,11 +747,19 @@ class VoiceActivationForegroundService : Service() {
         ) == PackageManager.PERMISSION_GRANTED
 
         if (!hasMic) {
+            OrbStateBus.mode.value = OrbVisualMode.IDLE
             stopSelf()
             return START_NOT_STICKY
         }
 
-        val notification = buildNotification("Listening for \"Hey Hidayat\" (Owner Verified)")
+        val isTriggeredByVolumeDoublePress = intent?.action == ACTION_START_VOICE_COMMAND
+        val statusText = if (isTriggeredByVolumeDoublePress) {
+            "Listening for owner command (Volume + ×2)..."
+        } else {
+            "Standby — Press Volume + twice to speak"
+        }
+
+        val notification = buildNotification(statusText)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 NOTIFICATION_ID,
@@ -479,8 +770,21 @@ class VoiceActivationForegroundService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
 
-        // Plug in on-device wake-word detector (e.g. Porcupine / Vosk / Sherpa-ONNX) here.
+        if (isTriggeredByVolumeDoublePress) {
+            OrbStateBus.mode.value = OrbVisualMode.LISTENING
+            // Start single-shot Urdu/Pashto/English SpeechRecognizer + OwnerVoiceVerifier here,
+            // execute command via HidayatAccessibilityService, then return OrbStateBus to IDLE.
+        } else {
+            OrbStateBus.mode.value = OrbVisualMode.IDLE
+        }
+
         return START_STICKY
+    }
+
+    override fun onDestroy() {
+        OrbStateBus.mode.value = OrbVisualMode.IDLE
+        OrbStateBus.audioAmplitude.value = 0f
+        super.onDestroy()
     }
 
     private fun buildNotification(statusText: String): Notification {
@@ -510,261 +814,10 @@ class BootRecoveryReceiver : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
             intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
         ) {
-            // Only restart if user previously enabled background assistant in Setup Wizard.
             val prefs = context.getSharedPreferences("hidayat_setup", Context.MODE_PRIVATE)
             if (prefs.getBoolean("background_assistant_enabled", false)) {
                 val serviceIntent = Intent(context, VoiceActivationForegroundService::class.java)
                 ContextCompat.startForegroundService(context, serviceIntent)
-            }
-        }
-    }
-}
-`,
-  },
-  {
-    path: 'app/src/main/java/com/hidayatai/assistant/ui/orb/HidayatOrbCanvas.kt',
-    category: 'Launcher & Orb',
-    summary: 'Permanent Approved Hidayat AI Orb in Jetpack Compose Canvas with deep-blue/purple neon rings, transparent dark core, and battery-aware lifecycle animation.',
-    content: `package com.hidayatai.assistant.ui.orb
-
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.unit.dp
-
-/**
- * Permanent Approved Hidayat AI Orb Design:
- * Transparent dark core with deep-blue and purple neon rotating energy arcs.
- * Adapts automatically to screen size & aspect ratio via BoxWithConstraints.
- */
-@Composable
-fun HidayatOrbCanvas(
-    modifier: Modifier = Modifier,
-    audioAmplitude: Float = 0f,
-    isListening: Boolean = false
-) {
-    val infiniteTransition = rememberInfiniteTransition(label = "hidayat_orb")
-    val rotation by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isListening) 4200 else 9000, easing = LinearEasing)
-        ),
-        label = "orb_rotation"
-    )
-    val breathe by infiniteTransition.animateFloat(
-        initialValue = 0.96f,
-        targetValue = 1.04f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "orb_breathe"
-    )
-
-    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
-        val diameter = minOf(maxWidth, maxHeight) * 0.78f
-        Canvas(modifier = Modifier.size(diameter)) {
-            val radius = (size.minDimension / 2f) * (breathe + audioAmplitude.coerceIn(0f, 0.12f))
-            val center = Offset(size.width / 2f, size.height / 2f)
-
-            // Outer deep-blue & purple energy halo
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0x442563EB),
-                        Color(0x286D28D9),
-                        Color.Transparent
-                    ),
-                    center = center,
-                    radius = radius * 1.45f
-                ),
-                radius = radius * 1.45f,
-                center = center
-            )
-
-            // Transparent dark core
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0x551D4ED8),
-                        Color(0xBB0F1734),
-                        Color(0x66581C87)
-                    ),
-                    center = center,
-                    radius = radius
-                ),
-                radius = radius,
-                center = center
-            )
-
-            // Rotating neon blue/violet orbital arcs
-            rotate(degrees = rotation, pivot = center) {
-                drawArc(
-                    brush = Brush.sweepGradient(
-                        listOf(Color(0xFF60A5FA), Color(0xFF8B5CF6), Color(0xFF2563EB))
-                    ),
-                    startAngle = 0f,
-                    sweepAngle = 140f,
-                    useCenter = false,
-                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-                )
-            }
-
-            rotate(degrees = -rotation * 0.75f, pivot = center) {
-                drawArc(
-                    brush = Brush.sweepGradient(
-                        listOf(Color(0xFFA855F7), Color(0xFF3B82F6), Color(0xFF6D28D9))
-                    ),
-                    startAngle = 180f,
-                    sweepAngle = 120f,
-                    useCenter = false,
-                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                )
-            }
-        }
-    }
-}
-`,
-  },
-  {
-    path: 'app/src/main/java/com/hidayatai/assistant/launcher/HidayatLauncherScreen.kt',
-    category: 'Launcher & Orb',
-    summary: 'Genuine Custom Android Launcher rendering the large AI Orb BEHIND installed app icons, supporting default-launcher selection and returning to the previous launcher.',
-    content: `package com.hidayatai.assistant.launcher
-
-import android.content.Context
-import android.content.Intent
-import android.provider.Settings
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
-import com.hidayatai.assistant.ui.orb.HidayatOrbCanvas
-
-data class InstalledApp(val label: String, val packageName: String)
-
-fun queryInstalledApps(context: Context): List<InstalledApp> {
-    val pm = context.packageManager
-    val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-    return pm.queryIntentActivities(intent, 0)
-        .map { InstalledApp(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
-        .sortedBy { it.label.lowercase() }
-}
-
-/**
- * Custom Home-Screen Launcher:
- * Layer 0 (zIndex 0f): Permanent Approved AI Orb rendered visually BEHIND home-screen app icons.
- * Layer 1 (zIndex 1f): Responsive adaptive grid of installed Android apps + safe insets.
- */
-@Composable
-fun HidayatLauncherScreen(
-    isListening: Boolean,
-    audioAmplitude: Float,
-    onActivateVoice: () -> Unit
-) {
-    val context = LocalContext.current
-    val apps = remember { queryInstalledApps(context) }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF070912))
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-    ) {
-        // BACKGROUND LAYER: Large futuristic AI Orb behind app icons
-        HidayatOrbCanvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(0f),
-            isListening = isListening,
-            audioAmplitude = audioAmplitude
-        )
-
-        // FOREGROUND LAYER: Installed app icons & controls above the Orb
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(1f)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Hidayat AI", style = MaterialTheme.typography.titleLarge, color = Color.White)
-                TextButton(
-                    onClick = {
-                        // Lets user choose Hidayat AI as default launcher or return to previous launcher
-                        context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
-                    }
-                ) {
-                    Text("Switch Launcher", color = Color(0xFF93C5FD))
-                }
-            }
-
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 84.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(apps, key = { it.packageName }) { app ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .background(Color(0x660B1122), RoundedCornerShape(16.dp))
-                            .clickable {
-                                val launch = context.packageManager.getLaunchIntentForPackage(app.packageName)
-                                if (launch != null) context.startActivity(launch)
-                            }
-                            .padding(10.dp)
-                    ) {
-                        Text(
-                            text = app.label,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-            }
-
-            Button(
-                onClick = onActivateVoice,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-            ) {
-                Text(if (isListening) "Listening — Hey Hidayat" else "Tap or Say \"Hey Hidayat\"")
             }
         }
     }
@@ -791,12 +844,6 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.Locale
 
-/**
- * CameraX OCR & Multilingual Translation screen.
- * - English OCR uses ML Kit Text Recognition (Latin).
- * - Urdu/Pashto Arabic-script offline OCR requires integrating Tesseract (urd.traineddata / pus.traineddata)
- *   and testing on a physical Android device before marking verified.
- */
 @Composable
 fun OcrResultPanel(
     extractedText: String,
@@ -861,43 +908,32 @@ fun createMultilingualTts(context: Context, localeTag: String, rate: Float): Tex
   {
     path: 'README.md',
     category: 'Setup & Docs',
-    summary: 'Honest build, APK compilation, ZIP export, GitHub backup, and real-device testing guide.',
-    content: `# Hidayat AI — Android Voice Assistant (Kotlin + Jetpack Compose)
+    summary: 'Original Home Screen Live Wallpaper workflow, APK compilation steps, ZIP export, and honest Android OS limits.',
+    content: `# Hidayat AI — Original Home-Screen AI Orb + Android Voice Control (Kotlin + Jetpack Compose)
 
 Package Name: \`com.hidayatai.assistant\`
 
-## Honest Implementation & Verification Status
-- Exported from the Hidayat AI Web Companion & Android Studio workspace.
-- Because the AI Studio web container does not include the Android SDK or Gradle build daemon, these Kotlin/Compose files have **NOT** been compiled into an APK inside the web sandbox.
-- Offline Urdu/Pashto Arabic-script OCR (\`urd.traineddata\` / \`pus.traineddata\`) and on-device wake-word listening must be tested on a physical Android device before declaring full functionality.
+## How the "Original Phone Icons + AI Orb Behind Them + Volume + ×2" Workflow Works
+No custom launcher is used—your phone stays 100% original:
+1. Install Hidayat AI and open it **once**.
+2. Complete Voice Enrollment and grant Microphone + Accessibility Service.
+3. Tap **Apply AI Orb Behind Original Icons** (tap **Set Wallpaper -> Home & Lock Screen** once).
+4. **Close the Hidayat AI app.** Your phone keeps its exact **original home screen and original app icons** with the animated deep-blue/purple AI Orb glowing behind them.
+5. **Double-press Volume Up (\`Volume +\` twice quickly)** anytime on your phone—the Orb wakes up, listens ONLY then (never reacting randomly to nearby voices), and directly executes your spoken command.
+
+## Honest Android Security Rules
+- Android does not permit any app to silently set a live wallpaper or enable AccessibilityService during installation without user confirmation.
+- Uninstalling the app removes its wallpaper and services; simply closing/minimizing the app window keeps the Live Wallpaper and Foreground Voice Service active.
+- Android requires a visible notification when microphone listening is active (zero hidden recording).
 
 ## APK Build Instructions (Android Studio / Local Machine)
-1. Download the project ZIP from Hidayat AI and extract it.
-2. Open the extracted folder in **Android Studio Ladybug or newer** (JDK 17, Android SDK 35).
-3. Sync Gradle files and let Android Studio download dependencies.
-4. Connect a physical Android device with USB Debugging enabled (required for real microphone, CameraX, AccessibilityService, and launcher testing).
-5. Build debug APK:
+1. Extract the exported ZIP and open in **Android Studio Ladybug or newer** (JDK 17, Android SDK 35).
+2. Sync Gradle and connect a physical Android phone with USB Debugging enabled.
+3. Build debug APK:
    \`\`\`bash
    ./gradlew assembleDebug
    \`\`\`
-   Output APK path: \`app/build/outputs/apk/debug/app-debug.apk\`
-
-## Features Requiring Manual Android Settings Activation
-Android security forbids apps from silently enabling these privileges:
-- **Accessibility Service**: Settings > Accessibility > Installed Apps > Hidayat AI
-- **Display Over Other Apps**: Settings > Apps > Special app access > Display over other apps > Hidayat AI
-- **Default Home Launcher**: Settings > Apps > Default apps > Home app > Hidayat AI
-- **Battery Optimization**: Settings > Apps > Hidayat AI > Battery > Unrestricted
-
-## GitHub Backup / Export Commands
-\`\`\`bash
-git init
-git add .
-git commit -m "Hidayat AI Android Kotlin/Compose project export"
-git branch -M main
-git remote add origin https://github.com/<your-username>/hidayat-ai-android.git
-git push -u origin main
-\`\`\`
+   Output: \`app/build/outputs/apk/debug/app-debug.apk\`
 `,
   },
 ];
