@@ -34,28 +34,6 @@ export function AndroidProjectStudio() {
         root.file(file.path, file.content);
       }
 
-      // Add root settings.gradle.kts so Android Studio recognizes the project structure immediately
-      root.file(
-        'settings.gradle.kts',
-        `pluginManagement {
-    repositories {
-        google()
-        mavenCentral()
-        gradlePluginPortal()
-    }
-}
-dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-    repositories {
-        google()
-        mavenCentral()
-    }
-}
-rootProject.name = "HidayatAI"
-include(":app")
-`,
-      );
-
       const blob = await zip.generateAsync({ type: 'blob' });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
@@ -181,13 +159,10 @@ include(":app")
       {/* APK Build, ZIP Export & GitHub Backup Instructions */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div className="rounded-2xl border border-slate-800/90 bg-[#0d1222] p-5 space-y-2">
-          <h3 className="text-sm font-semibold text-white">01. APK Build Instructions</h3>
+          <h3 className="text-sm font-semibold text-white">01. GitHub Actions Auto-APK Build</h3>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Extract the ZIP, open in Android Studio (JDK 17, SDK 35), run Gradle Sync, connect a physical Android device, and build with:
+            This ZIP includes <span className="font-mono text-blue-300">.github/workflows/build-android-apk.yml</span>. Push the extracted folder to GitHub, open the <span className="text-slate-200 font-medium">Actions</span> tab, and download <span className="font-mono text-blue-300">HidayatAI-debug-apk</span> directly—no Android Studio required!
           </p>
-          <pre className="p-3 rounded-xl bg-[#070a14] border border-slate-800 text-[11px] font-mono text-blue-200 overflow-x-auto">
-            ./gradlew assembleDebug
-          </pre>
         </div>
 
         <div className="rounded-2xl border border-slate-800/90 bg-[#0d1222] p-5 space-y-2">

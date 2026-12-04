@@ -9,6 +9,239 @@ export const ANDROID_PACKAGE_NAME = 'com.hidayatai.assistant';
 
 export const ANDROID_PROJECT_FILES: AndroidSourceFile[] = [
   {
+    path: '.github/workflows/build-android-apk.yml',
+    category: 'Gradle & Manifest',
+    summary: 'GitHub Actions workflow that automatically builds app-debug.apk on every push or manual Run Workflow click—no local Android Studio required.',
+    content: `name: Build Hidayat AI Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Upload Hidayat AI APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HidayatAI-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+`,
+  },
+  {
+    path: 'settings.gradle.kts',
+    category: 'Gradle & Manifest',
+    summary: 'Root Gradle settings linking the :app Android module.',
+    content: `pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "HidayatAI"
+include(":app")
+`,
+  },
+  {
+    path: 'build.gradle.kts',
+    category: 'Gradle & Manifest',
+    summary: 'Root Gradle build file declaring Android Gradle Plugin 8.7.3 and Kotlin 2.1.0 + Compose compiler.',
+    content: `plugins {
+    id("com.android.application") version "8.7.3" apply false
+    id("org.jetbrains.kotlin.android") version "2.1.0" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.1.0" apply false
+}
+`,
+  },
+  {
+    path: 'gradle.properties',
+    category: 'Gradle & Manifest',
+    summary: 'Gradle JVM memory and AndroidX configuration for clean CI/GitHub Actions builds.',
+    content: `org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+android.nonTransitiveRClass=true
+kotlin.code.style=official
+`,
+  },
+  {
+    path: 'app/proguard-rules.pro',
+    category: 'Gradle & Manifest',
+    summary: 'Default ProGuard/R8 rules placeholder for release builds.',
+    content: `# Keep Hidayat AI service entry points
+-keep class com.hidayatai.assistant.wallpaper.** { *; }
+-keep class com.hidayatai.assistant.accessibility.** { *; }
+-keep class com.hidayatai.assistant.service.** { *; }
+`,
+  },
+  {
+    path: 'app/src/main/res/values/strings.xml',
+    category: 'Gradle & Manifest',
+    summary: 'Required Android string resources for app name, Live Wallpaper description, and Accessibility Service description.',
+    content: `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hidayat AI</string>
+    <string name="orb_wallpaper_description">Animated deep-blue and purple Hidayat AI Orb rendered behind your original home-screen icons.</string>
+    <string name="accessibility_service_description">Detects double-press Volume + to start voice commands and provides permitted hands-free screen reading and navigation.</string>
+</resources>
+`,
+  },
+  {
+    path: 'app/src/main/java/com/hidayatai/assistant/MainActivity.kt',
+    category: 'Live Wallpaper & Orb',
+    summary: 'One-time setup screen: apply AI Orb Live Wallpaper behind original icons, enable Accessibility (Volume + ×2), grant Microphone, then close app.',
+    content: `package com.hidayatai.assistant
+
+import android.Manifest
+import android.content.Intent
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import com.hidayatai.assistant.service.VoiceActivationForegroundService
+import com.hidayatai.assistant.setup.OriginalHomeOrbSetup
+
+class MainActivity : FragmentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                SetupHomeScreen(onCloseApp = { moveTaskToBack(true) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun SetupHomeScreen(onCloseApp: () -> Unit) {
+    val context = LocalContext.current
+    var statusNote by remember {
+        mutableStateOf("Complete these 3 quick steps once, then close the app. Press Volume + twice anytime to speak.")
+    }
+
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            val prefs = context.getSharedPreferences("hidayat_setup", android.content.Context.MODE_PRIVATE)
+            prefs.edit().putBoolean("background_assistant_enabled", true).apply()
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, VoiceActivationForegroundService::class.java)
+            )
+            statusNote = "Microphone granted and silent standby active. Press Volume + twice to speak."
+        } else {
+            statusNote = "Microphone permission is required so Hidayat AI can hear your commands after Volume + ×2."
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF070912))
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Hidayat AI Setup", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+        Text(statusNote, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFCBD5E1))
+
+        Button(
+            onClick = {
+                context.startActivity(OriginalHomeOrbSetup.openApplyOrbBehindIconsIntent(context))
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+        ) {
+            Text("1. Set AI Orb Behind Original Icons")
+        }
+
+        Button(
+            onClick = {
+                context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+        ) {
+            Text("2. Enable Accessibility (Volume + ×2)")
+        }
+
+        Button(
+            onClick = { micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+        ) {
+            Text("3. Allow Microphone & Silent Standby")
+        }
+
+        OutlinedButton(
+            onClick = onCloseApp,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+        ) {
+            Text("Close App (Keep Orb Behind Original Icons)")
+        }
+    }
+}
+`,
+  },
+  {
+    path: 'app/src/main/java/com/hidayatai/assistant/overlay/FloatingBubbleService.kt',
+    category: 'Live Wallpaper & Orb',
+    summary: 'Optional overlay service stub matching AndroidManifest.xml so Gradle compilation succeeds cleanly.',
+    content: `package com.hidayatai.assistant.overlay
+
+import android.app.Service
+import android.content.Intent
+import android.os.IBinder
+
+/**
+ * Optional floating assistant bubble overlay service (only started if user enables SYSTEM_ALERT_WINDOW).
+ */
+class FloatingBubbleService : Service() {
+    override fun onBind(intent: Intent?): IBinder? = null
+}
+`,
+  },
+  {
     path: 'app/build.gradle.kts',
     category: 'Gradle & Manifest',
     summary: 'Kotlin + Jetpack Compose, Material3 Adaptive, CameraX, ML Kit Latin OCR, BiometricPrompt, EncryptedSharedPreferences.',
@@ -760,7 +993,7 @@ class VoiceActivationForegroundService : Service() {
         }
 
         val notification = buildNotification(statusText)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             startForeground(
                 NOTIFICATION_ID,
                 notification,
