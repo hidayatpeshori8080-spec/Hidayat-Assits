@@ -186,18 +186,20 @@ export default function App() {
   );
 
   const initialPrefs = loadJson(PREFS_KEY, {
-    language: 'en' as LanguageCode,
-    speechRate: 1.0,
+    language: 'ur' as LanguageCode,
+    speechRate: 0.96,
     volume: 0.9,
+    orbIdleDimness: 0.38,
     offlineMode: false,
     floatingBubbleEnabled: true,
-    lowPowerMode: false,
+    lowPowerMode: true,
     a11yLargeMode: false,
   });
 
   const [language, setLanguage] = useState<LanguageCode>(initialPrefs.language);
   const [speechRate, setSpeechRate] = useState<number>(initialPrefs.speechRate);
   const [volume, setVolume] = useState<number>(initialPrefs.volume);
+  const [orbIdleDimness, setOrbIdleDimness] = useState<number>(initialPrefs.orbIdleDimness);
   const [offlineMode, setOfflineMode] = useState<boolean>(initialPrefs.offlineMode);
   const [floatingBubbleEnabled, setFloatingBubbleEnabled] = useState<boolean>(
     initialPrefs.floatingBubbleEnabled,
@@ -210,7 +212,7 @@ export default function App() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [transcriptPreview, setTranscriptPreview] = useState('');
   const [lastVerificationNote, setLastVerificationNote] = useState(
-    'Enroll 3 voice samples in Voice Setup for local owner-focused verification.',
+    'Silent dimmed standby active. Double-tap the center AI Orb to hear Hidayat greet you and listen.',
   );
   const [activeAppId, setActiveAppId] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
@@ -219,8 +221,8 @@ export default function App() {
     {
       id: 'welcome-1',
       role: 'assistant',
-      text: 'Assalam-o-Alaikum. Hidayat AI is ready in English, Urdu, and Pashto. Say "Hey Hidayat" or tap Speak Command to open apps, translate via Camera OCR, or read the screen aloud.',
-      language: 'en',
+      text: 'ہیلو، میں ہدایت ہوں۔ درمیان میں اس گولے پر دو دفعہ جلدی سے کلک کریں تو میں آپ کی آواز سن کر موبائل کنٹرول کروں گا۔ (Select Urdu, Pashto, or English anytime.)',
+      language: 'ur',
       timestamp: nowTime(),
     },
   ]);
@@ -263,6 +265,7 @@ export default function App() {
           language,
           speechRate,
           volume,
+          orbIdleDimness,
           offlineMode,
           floatingBubbleEnabled,
           lowPowerMode,
@@ -276,6 +279,7 @@ export default function App() {
     language,
     speechRate,
     volume,
+    orbIdleDimness,
     offlineMode,
     floatingBubbleEnabled,
     lowPowerMode,
@@ -515,6 +519,7 @@ export default function App() {
           body: JSON.stringify({
             transcript: cleaned,
             language,
+            strictLanguage: true,
             wakeWord: ownerProfile.wakeWord,
             screenContext: screenSummary,
             ownerVerified,
@@ -784,28 +789,46 @@ export default function App() {
     }
   }, [language, offlineMode, processCommand, updatePermission]);
 
-  // Real keyboard Volume + double-press (+ / = / AudioVolumeUp within 550ms) activation
-  const lastKeyVolUpRef = useRef(0);
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
-        return;
-      }
-      if (e.key === '+' || e.key === '=' || e.key === 'AudioVolumeUp') {
-        const now = performance.now();
-        if (now - lastKeyVolUpRef.current <= 550) {
-          lastKeyVolUpRef.current = 0;
-          e.preventDefault();
-          void triggerVoiceListen();
-        } else {
-          lastKeyVolUpRef.current = now;
-        }
-      }
+  // Center Orb Double-Tap Wake: Speaks strict selected-language greeting -> immediately starts listening
+  const triggerDoubleTapGreetingThenListen = useCallback(() => {
+    if (listeningRef.current) {
+      stopListenCleanupRef.current?.();
+      return;
+    }
+    const greetings: Record<LanguageCode, string> = {
+      ur: 'ہیلو، میں ہدایت ہوں۔ بتائیے میں آپ کی کیا مدد کروں؟',
+      ps: 'سلام، زه هدایت یم. راته ووایه ستاسو څه مرسته وکړم؟',
+      en: 'Hey, I am Hidayat. Tell me how I can help you?',
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [triggerVoiceListen]);
+    const greetingText = greetings[language];
+    setTranscriptPreview(greetingText);
+    setChatTurns((prev) => [
+      ...prev,
+      {
+        id: `greet-${Date.now()}`,
+        role: 'assistant',
+        text: greetingText,
+        language,
+        timestamp: nowTime(),
+        actionLabel: 'Center Orb Double-Tap',
+        source: 'offline-local',
+      },
+    ]);
+    speakText(
+      greetingText,
+      language,
+      speechRate,
+      volume,
+      () => {
+        setIsSpeaking(true);
+        setOrbState('speaking');
+      },
+      () => {
+        setIsSpeaking(false);
+        void triggerVoiceListen();
+      },
+    );
+  }, [language, speechRate, volume, triggerVoiceListen]);
 
   const handleLaunchApp = (app: LauncherAppItem) => {
     const open = () => {
@@ -912,6 +935,8 @@ export default function App() {
             orbState={orbState}
             audioLevel={audioLevel}
             lowPowerMode={lowPowerMode}
+            orbIdleDimness={orbIdleDimness}
+            onOrbIdleDimnessChange={setOrbIdleDimness}
             language={language}
             onLanguageChange={setLanguage}
             speechRate={speechRate}
@@ -943,6 +968,7 @@ export default function App() {
                 navigateTo('launcher');
               }
             }}
+            onDoubleTapOrbWake={triggerDoubleTapGreetingThenListen}
             onTriggerVoiceListen={() => void triggerVoiceListen()}
             onSubmitCommand={(text) => void processCommand(text, null)}
             onReadScreenAloud={handleReadScreenAloud}
@@ -1012,13 +1038,14 @@ export default function App() {
         })}
       </nav>
 
-      {/* MOVABLE FLOATING ASSISTANT BUBBLE (Preserves Approved Blue-Purple Neon Orb Design) */}
+      {/* MOVABLE FLOATING ASSISTANT BUBBLE (Double-Tap to Wake, Dim Standby) */}
       <FloatingAssistantBubble
         visible={floatingBubbleEnabled}
         orbState={orbState}
         audioLevel={audioLevel}
         lowPowerMode={lowPowerMode}
-        onActivate={() => void triggerVoiceListen()}
+        idleDimness={Math.max(0.45, orbIdleDimness)}
+        onActivate={triggerDoubleTapGreetingThenListen}
       />
 
       {/* OWNER PIN SECURITY MODAL FOR SENSITIVE / UNCERTAIN COMMANDS */}

@@ -7,6 +7,7 @@ interface FloatingAssistantBubbleProps {
   orbState: OrbState;
   audioLevel: number;
   lowPowerMode: boolean;
+  idleDimness?: number;
   onActivate: () => void;
 }
 
@@ -17,6 +18,7 @@ export function FloatingAssistantBubble({
   orbState,
   audioLevel,
   lowPowerMode,
+  idleDimness = 0.55,
   onActivate,
 }: FloatingAssistantBubbleProps) {
   const [pos, setPos] = useState<{ x: number; y: number }>(() => {
@@ -34,6 +36,7 @@ export function FloatingAssistantBubble({
     return { x: typeof window !== 'undefined' ? Math.max(16, window.innerWidth - 88) : 24, y: 120 };
   });
 
+  const lastTapRef = useRef(0);
   const dragRef = useRef<{
     dragging: boolean;
     moved: boolean;
@@ -110,7 +113,17 @@ export function FloatingAssistantBubble({
     const wasMoved = dragRef.current.moved;
     dragRef.current.dragging = false;
     if (!wasMoved) {
-      onActivate();
+      if (orbState === 'listening') {
+        onActivate();
+        return;
+      }
+      const now = performance.now();
+      if (now - lastTapRef.current <= 550) {
+        lastTapRef.current = 0;
+        onActivate();
+      } else {
+        lastTapRef.current = now;
+      }
     }
   };
 
@@ -123,8 +136,12 @@ export function FloatingAssistantBubble({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       style={{ transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` }}
-      aria-label={isListening ? 'Stop Hidayat AI listening' : 'Activate Hidayat AI floating assistant bubble (drag to move)'}
-      title="Tap to speak · Drag to move"
+      aria-label={
+        isListening
+          ? 'Stop Hidayat AI listening'
+          : 'Double-tap Hidayat AI floating orb bubble to wake (drag to move)'
+      }
+      title="Double-tap to wake · Drag to move"
       className="fixed top-0 left-0 z-50 w-16 h-16 rounded-full touch-none cursor-grab active:cursor-grabbing flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
     >
       <div className="relative w-16 h-16 rounded-full bg-[#070912]/70 backdrop-blur-md border border-indigo-400/30 shadow-[0_0_28px_rgba(79,70,229,0.45)] flex items-center justify-center overflow-hidden">
@@ -133,6 +150,7 @@ export function FloatingAssistantBubble({
           orbState={orbState}
           audioLevel={audioLevel}
           lowPowerMode={lowPowerMode}
+          idleDimness={idleDimness}
           className="absolute inset-0 w-full h-full"
         />
         <span className="relative z-10 text-blue-100 drop-shadow">

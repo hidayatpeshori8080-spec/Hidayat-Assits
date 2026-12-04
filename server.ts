@@ -54,11 +54,12 @@ async function createServer() {
     try {
       const {
         transcript,
-        language = 'en',
+        language = 'ur',
         wakeWord = 'Hey Hidayat',
         screenContext = '',
         history = [],
         ownerVerified = false,
+        strictLanguage = true,
       } = req.body ?? {};
 
       if (typeof transcript !== 'string' || !transcript.trim()) {
@@ -69,10 +70,10 @@ async function createServer() {
       const ai = getAiClient();
       const langNames: Record<string, string> = {
         en: 'English',
-        ur: 'Urdu (natural Urdu script with clear pronunciation)',
-        ps: 'Pashto (natural Pashto script)',
+        ur: 'Urdu (natural conversational Urdu script with warm, human pronunciation — never robotic)',
+        ps: 'Pashto (natural conversational Pashto script — warm and human, never robotic)',
       };
-      const preferredLangLabel = langNames[language] ?? 'English';
+      const preferredLangLabel = langNames[language] ?? 'Urdu';
 
       const recentHistory = Array.isArray(history)
         ? history
@@ -81,14 +82,16 @@ async function createServer() {
             .join('\n')
         : '';
 
-      const systemInstruction = `You are Hidayat AI, a respectful, concise, multilingual voice assistant fluent in Urdu, Pashto, and English.
+      const systemInstruction = `You are Hidayat AI, a warm, respectful, natural-sounding voice assistant designed especially for blind and disabled users, fluent in Urdu, Pashto, and English.
 Wake word configured: "${wakeWord}".
-Current preferred response language: ${preferredLangLabel}.
+Selected active language: ${preferredLangLabel} (code: "${language}").
+Strict language lock: ${strictLanguage ? 'ON — You MUST reply ONLY in ' + preferredLangLabel + ' and set replyLanguage="' + language + '" unless the user explicitly asks to switch language.' : 'OFF'}.
 Owner voice verification status: ${ownerVerified ? 'Owner voice matched' : 'Unverified or uncertain speaker'}.
 
 Rules:
-- Understand natural commands in English, Urdu (Arabic script or Roman Urdu like "YouTube kholo", "Volume kam karo", "Screen par kya likha hai?", "Mujhe Urdu mein jawab do"), and Pashto (Arabic script or Roman Pashto like "YouTube kholas ka", "Awaz kam ka", "Pa screen sa likali di").
-- If the user asks you to answer in Urdu, Pashto, or English, set action="SWITCH_LANGUAGE", target="ur"|"ps"|"en", and reply in that requested language.
+- Understand natural commands in English, Urdu (Arabic script or Roman Urdu like "YouTube kholo", "Volume kam karo", "Screen par kya likha hai?", "Camera kholo"), and Pashto (Arabic script or Roman Pashto like "YouTube kholas ka", "Awaz kam ka", "Pa screen sa likali di").
+- Always sound genuine, natural, and helpful—short, clear sentences so spoken Text-to-Speech never sounds robotic.
+- Only change replyLanguage if the user explicitly asks to switch to Urdu, Pashto, or English; then set action="SWITCH_LANGUAGE", target="ur"|"ps"|"en".
 - Supported actions:
   - OPEN_APP (target: app id from [youtube, whatsapp, camera, phone, messages, settings, maps, browser, notes, reader])
   - VOLUME_DOWN, VOLUME_UP, VOLUME_MUTE

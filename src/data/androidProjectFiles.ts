@@ -1,1178 +1,155 @@
 export interface AndroidSourceFile {
   path: string;
-  category: 'Gradle & Manifest' | 'Live Wallpaper & Orb' | 'Voice & Security' | 'Accessibility & OCR' | 'Setup & Docs';
+  category: "Gradle & Manifest" | "Live Wallpaper & Orb" | "Voice & Security" | "Accessibility & OCR" | "Setup & Docs";
   summary: string;
   content: string;
 }
 
-export const ANDROID_PACKAGE_NAME = 'com.hidayatai.assistant';
+export const ANDROID_PACKAGE_NAME = "com.hidayatai.assistant";
 
 export const ANDROID_PROJECT_FILES: AndroidSourceFile[] = [
   {
-    path: '.github/workflows/build-android-apk.yml',
-    category: 'Gradle & Manifest',
-    summary: 'GitHub Actions workflow that automatically builds app-debug.apk on every push or manual Run Workflow click—no local Android Studio required.',
-    content: `name: Build Hidayat AI Android APK
-
-on:
-  push:
-    branches: [ main, master ]
-  workflow_dispatch:
-
-jobs:
-  build-apk:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Accept Android SDK Licenses & Install Platform 35
-        run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Setup Gradle 8.11.1
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.11.1'
-
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
-
-      - name: Upload Hidayat AI APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: HidayatAI-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-`,
+    "path": ".github/workflows/build-android-apk.yml",
+    "category": "Gradle & Manifest",
+    "summary": "GitHub Actions workflow that compiles android/ into HidayatAI-debug-apk automatically on push or manual trigger.",
+    "content": "name: Build Hidayat AI Android APK\n\non:\n  push:\n    branches: [ main, master ]\n  workflow_dispatch:\n\njobs:\n  build-apk:\n    runs-on: ubuntu-latest\n\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v4\n\n      - name: Set up JDK 17\n        uses: actions/setup-java@v5\n        with:\n          distribution: temurin\n          java-version: '17'\n\n      - name: Accept Android SDK Licenses & Install Platform 35\n        run: |\n          SDKMANAGER=\"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager\"\n          yes | \"$SDKMANAGER\" --licenses > /dev/null || true\n          \"$SDKMANAGER\" \"platforms;android-35\" \"build-tools;35.0.0\"\n\n      - name: Setup Gradle 8.11.1\n        uses: gradle/actions/setup-gradle@v4\n        with:\n          gradle-version: '8.11.1'\n\n      - name: Build Hidayat AI Debug APK\n        working-directory: android\n        run: gradle assembleDebug --no-daemon --stacktrace\n\n      - name: Upload Hidayat AI APK\n        uses: actions/upload-artifact@v4\n        with:\n          name: HidayatAI-debug-apk\n          path: android/app/build/outputs/apk/debug/app-debug.apk\n          if-no-files-found: error\n"
   },
   {
-    path: 'settings.gradle.kts',
-    category: 'Gradle & Manifest',
-    summary: 'Root Gradle settings linking the :app Android module.',
-    content: `pluginManagement {
-    repositories {
-        google()
-        mavenCentral()
-        gradlePluginPortal()
-    }
-}
-dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-    repositories {
-        google()
-        mavenCentral()
-    }
-}
-rootProject.name = "HidayatAI"
-include(":app")
-`,
+    "path": "android/settings.gradle.kts",
+    "category": "Gradle & Manifest",
+    "summary": "Gradle project settings and Google/Maven repository configuration.",
+    "content": "pluginManagement {\n    repositories {\n        google()\n        mavenCentral()\n        gradlePluginPortal()\n    }\n}\ndependencyResolutionManagement {\n    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n    repositories {\n        google()\n        mavenCentral()\n    }\n}\nrootProject.name = \"HidayatAI\"\ninclude(\":app\")\n"
   },
   {
-    path: 'build.gradle.kts',
-    category: 'Gradle & Manifest',
-    summary: 'Root Gradle build file declaring Android Gradle Plugin 8.7.3 and Kotlin 2.1.0 + Compose compiler.',
-    content: `plugins {
-    id("com.android.application") version "8.7.3" apply false
-    id("org.jetbrains.kotlin.android") version "2.1.0" apply false
-    id("org.jetbrains.kotlin.plugin.compose") version "2.1.0" apply false
-}
-`,
+    "path": "android/build.gradle.kts",
+    "category": "Gradle & Manifest",
+    "summary": "Root Android Gradle Plugin 8.7.3 & Kotlin 2.1.0 Compose plugin setup.",
+    "content": "plugins {\n    id(\"com.android.application\") version \"8.7.3\" apply false\n    id(\"org.jetbrains.kotlin.android\") version \"2.1.0\" apply false\n    id(\"org.jetbrains.kotlin.plugin.compose\") version \"2.1.0\" apply false\n}\n"
   },
   {
-    path: 'gradle.properties',
-    category: 'Gradle & Manifest',
-    summary: 'Gradle JVM memory and AndroidX configuration for clean CI/GitHub Actions builds.',
-    content: `org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
-android.useAndroidX=true
-android.nonTransitiveRClass=true
-kotlin.code.style=official
-`,
+    "path": "android/gradle.properties",
+    "category": "Gradle & Manifest",
+    "summary": "AndroidX, JVM heap, and Kotlin code style properties.",
+    "content": "org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\nandroid.useAndroidX=true\nandroid.nonTransitiveRClass=true\nkotlin.code.style=official\n"
   },
   {
-    path: 'app/proguard-rules.pro',
-    category: 'Gradle & Manifest',
-    summary: 'Default ProGuard/R8 rules placeholder for release builds.',
-    content: `# Keep Hidayat AI service entry points
--keep class com.hidayatai.assistant.wallpaper.** { *; }
--keep class com.hidayatai.assistant.accessibility.** { *; }
--keep class com.hidayatai.assistant.service.** { *; }
-`,
+    "path": "android/app/build.gradle.kts",
+    "category": "Gradle & Manifest",
+    "summary": "App module build config (compileSdk 35, minSdk 26, Jetpack Compose BOM, CameraX 1.4.1, ML Kit, Biometric).",
+    "content": "plugins {\n    id(\"com.android.application\")\n    id(\"org.jetbrains.kotlin.android\")\n    id(\"org.jetbrains.kotlin.plugin.compose\")\n}\n\nandroid {\n    namespace = \"com.hidayatai.assistant\"\n    compileSdk = 35\n\n    defaultConfig {\n        applicationId = \"com.hidayatai.assistant\"\n        minSdk = 26\n        targetSdk = 35\n        versionCode = 1\n        versionName = \"1.1.0\"\n        testInstrumentationRunner = \"androidx.test.runner.AndroidJUnitRunner\"\n    }\n\n    buildTypes {\n        release {\n            isMinifyEnabled = true\n            isShrinkResources = true\n            proguardFiles(\n                getDefaultProguardFile(\"proguard-android-optimize.txt\"),\n                \"proguard-rules.pro\"\n            )\n        }\n    }\n\n    compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17\n    }\n\n    kotlinOptions {\n        jvmTarget = \"17\"\n    }\n\n    buildFeatures {\n        compose = true\n        buildConfig = true\n    }\n}\n\ndependencies {\n    val composeBom = platform(\"androidx.compose:compose-bom:2025.02.00\")\n    implementation(composeBom)\n    implementation(\"androidx.core:core-ktx:1.15.0\")\n    implementation(\"androidx.appcompat:appcompat:1.7.0\")\n    implementation(\"androidx.fragment:fragment-ktx:1.8.5\")\n    implementation(\"androidx.lifecycle:lifecycle-runtime-ktx:2.8.7\")\n    implementation(\"androidx.activity:activity-compose:1.10.0\")\n    implementation(\"androidx.compose.ui:ui\")\n    implementation(\"androidx.compose.ui:ui-graphics\")\n    implementation(\"androidx.compose.material3:material3\")\n    implementation(\"androidx.compose.material3:material3-window-size-class\")\n    implementation(\"androidx.navigation:navigation-compose:2.8.6\")\n\n    // Security & Local Encrypted Voice Templates\n    implementation(\"androidx.biometric:biometric:1.1.0\")\n    implementation(\"androidx.security:security-crypto:1.1.0-alpha06\")\n    implementation(\"androidx.datastore:datastore-preferences:1.1.2\")\n\n    // CameraX & English OCR\n    val cameraX = \"1.4.1\"\n    implementation(\"androidx.camera:camera-core:$cameraX\")\n    implementation(\"androidx.camera:camera-camera2:$cameraX\")\n    implementation(\"androidx.camera:camera-lifecycle:$cameraX\")\n    implementation(\"androidx.camera:camera-view:$cameraX\")\n    implementation(\"com.google.mlkit:text-recognition:16.0.1\")\n\n    // Coroutines\n    implementation(\"org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0\")\n}\n"
   },
   {
-    path: 'app/src/main/res/values/strings.xml',
-    category: 'Gradle & Manifest',
-    summary: 'Required Android string resources for app name, Live Wallpaper description, and Accessibility Service description.',
-    content: `<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">Hidayat AI</string>
-    <string name="orb_wallpaper_description">Animated deep-blue and purple Hidayat AI Orb rendered behind your original home-screen icons.</string>
-    <string name="accessibility_service_description">Detects double-press Volume + to start voice commands and provides permitted hands-free screen reading and navigation.</string>
-</resources>
-`,
+    "path": "android/app/proguard-rules.pro",
+    "category": "Gradle & Manifest",
+    "summary": "R8/ProGuard keep rules for Hidayat AI services and accessibility components.",
+    "content": "# Keep Hidayat AI service entry points\n-keep class com.hidayatai.assistant.wallpaper.** { *; }\n-keep class com.hidayatai.assistant.accessibility.** { *; }\n-keep class com.hidayatai.assistant.service.** { *; }\n"
   },
   {
-    path: 'app/src/main/java/com/hidayatai/assistant/MainActivity.kt',
-    category: 'Live Wallpaper & Orb',
-    summary: 'One-time setup screen: apply AI Orb Live Wallpaper behind original icons, enable Accessibility (Volume + ×2), grant Microphone, then close app.',
-    content: `package com.hidayatai.assistant
-
-import android.Manifest
-import android.content.Intent
-import android.os.Bundle
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
-import androidx.fragment.app.FragmentActivity
-import com.hidayatai.assistant.service.VoiceActivationForegroundService
-import com.hidayatai.assistant.setup.OriginalHomeOrbSetup
-
-class MainActivity : FragmentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                SetupHomeScreen(onCloseApp = { moveTaskToBack(true) })
-            }
-        }
-    }
-}
-
-@Composable
-private fun SetupHomeScreen(onCloseApp: () -> Unit) {
-    val context = LocalContext.current
-    var statusNote by remember {
-        mutableStateOf("Complete these 3 quick steps once, then close the app. Press Volume + twice anytime to speak.")
-    }
-
-    val micPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            val prefs = context.getSharedPreferences("hidayat_setup", android.content.Context.MODE_PRIVATE)
-            prefs.edit().putBoolean("background_assistant_enabled", true).apply()
-            ContextCompat.startForegroundService(
-                context,
-                Intent(context, VoiceActivationForegroundService::class.java)
-            )
-            statusNote = "Microphone granted and silent standby active. Press Volume + twice to speak."
-        } else {
-            statusNote = "Microphone permission is required so Hidayat AI can hear your commands after Volume + ×2."
-        }
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF070912))
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Text("Hidayat AI Setup", style = MaterialTheme.typography.headlineSmall, color = Color.White)
-        Text(statusNote, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFCBD5E1))
-
-        Button(
-            onClick = {
-                context.startActivity(OriginalHomeOrbSetup.openApplyOrbBehindIconsIntent(context))
-            },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-        ) {
-            Text("1. Set AI Orb Behind Original Icons")
-        }
-
-        Button(
-            onClick = {
-                context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-        ) {
-            Text("2. Enable Accessibility (Volume + ×2)")
-        }
-
-        Button(
-            onClick = { micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-        ) {
-            Text("3. Allow Microphone & Silent Standby")
-        }
-
-        OutlinedButton(
-            onClick = onCloseApp,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-        ) {
-            Text("Close App (Keep Orb Behind Original Icons)")
-        }
-    }
-}
-`,
+    "path": "android/app/src/main/AndroidManifest.xml",
+    "category": "Gradle & Manifest",
+    "summary": "Declares HD Adaptive Icon, Live Wallpaper Orb, AccessibilityService, Silent Foreground Service, CameraVisionActivity, and Floating Bubble.",
+    "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n\n    <uses-feature\n        android:name=\"android.software.live_wallpaper\"\n        android:required=\"false\" />\n    <uses-feature\n        android:name=\"android.hardware.camera\"\n        android:required=\"false\" />\n\n    <!-- Officially permitted runtime & accessibility permissions -->\n    <uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />\n    <uses-permission android:name=\"android.permission.CAMERA\" />\n    <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />\n    <uses-permission android:name=\"android.permission.SYSTEM_ALERT_WINDOW\" />\n    <uses-permission android:name=\"android.permission.FOREGROUND_SERVICE\" />\n    <uses-permission android:name=\"android.permission.FOREGROUND_SERVICE_MICROPHONE\" />\n    <uses-permission android:name=\"android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS\" />\n    <uses-permission android:name=\"android.permission.RECEIVE_BOOT_COMPLETED\" />\n    <uses-permission android:name=\"android.permission.VIBRATE\" />\n\n    <queries>\n        <intent>\n            <action android:name=\"android.intent.action.MAIN\" />\n            <category android:name=\"android.intent.category.LAUNCHER\" />\n        </intent>\n    </queries>\n\n    <application\n        android:allowBackup=\"false\"\n        android:icon=\"@mipmap/ic_launcher\"\n        android:roundIcon=\"@mipmap/ic_launcher_round\"\n        android:label=\"@string/app_name\"\n        android:supportsRtl=\"true\"\n        android:theme=\"@style/Theme.AppCompat.DayNight.NoActionBar\">\n\n        <!-- Setup & Settings Companion Activity (NO custom launcher; close after setup) -->\n        <activity\n            android:name=\".MainActivity\"\n            android:exported=\"true\"\n            android:launchMode=\"singleTask\"\n            android:configChanges=\"orientation|screenSize|screenLayout|smallestScreenSize|density|fontScale\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.MAIN\" />\n                <category android:name=\"android.intent.category.LAUNCHER\" />\n            </intent-filter>\n        </activity>\n\n        <!-- CameraX Vision & Text Reader Activity for blind & visually impaired users -->\n        <activity\n            android:name=\".ocr.CameraVisionActivity\"\n            android:exported=\"false\"\n            android:configChanges=\"orientation|screenSize|screenLayout|smallestScreenSize\" />\n\n        <!-- LIVE WALLPAPER SERVICE: Dimmed AI Orb behind ORIGINAL home icons with center double-tap trigger -->\n        <service\n            android:name=\".wallpaper.HidayatOrbWallpaperService\"\n            android:exported=\"true\"\n            android:label=\"Hidayat AI Orb\"\n            android:permission=\"android.permission.BIND_WALLPAPER\">\n            <intent-filter>\n                <action android:name=\"android.service.wallpaper.WallpaperService\" />\n            </intent-filter>\n            <meta-data\n                android:name=\"android.service.wallpaper\"\n                android:resource=\"@xml/hidayat_orb_wallpaper\" />\n        </service>\n\n        <!-- Full Permitted Accessibility Service for blind & disabled mobile control -->\n        <service\n            android:name=\".accessibility.HidayatAccessibilityService\"\n            android:exported=\"false\"\n            android:permission=\"android.permission.BIND_ACCESSIBILITY_SERVICE\">\n            <intent-filter>\n                <action android:name=\"android.accessibilityservice.AccessibilityService\" />\n            </intent-filter>\n            <meta-data\n                android:name=\"android.accessibilityservice\"\n                android:resource=\"@xml/accessibility_service_config\" />\n        </service>\n\n        <!-- Silent-Standby Voice Assistant Service (wakes ONLY on double-tap of center Orb or bubble) -->\n        <service\n            android:name=\".service.VoiceActivationForegroundService\"\n            android:exported=\"false\"\n            android:foregroundServiceType=\"microphone\" />\n\n        <!-- Optional Movable Floating Accessibility Orb Bubble for inside other apps -->\n        <service\n            android:name=\".overlay.FloatingBubbleService\"\n            android:exported=\"false\" />\n\n        <!-- Restart recovery receiver where Android permits -->\n        <receiver\n            android:name=\".service.BootRecoveryReceiver\"\n            android:exported=\"true\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.BOOT_COMPLETED\" />\n                <action android:name=\"android.intent.action.MY_PACKAGE_REPLACED\" />\n            </intent-filter>\n        </receiver>\n    </application>\n</manifest>\n"
   },
   {
-    path: 'app/src/main/java/com/hidayatai/assistant/overlay/FloatingBubbleService.kt',
-    category: 'Live Wallpaper & Orb',
-    summary: 'Optional overlay service stub matching AndroidManifest.xml so Gradle compilation succeeds cleanly.',
-    content: `package com.hidayatai.assistant.overlay
-
-import android.app.Service
-import android.content.Intent
-import android.os.IBinder
-
-/**
- * Optional floating assistant bubble overlay service (only started if user enables SYSTEM_ALERT_WINDOW).
- */
-class FloatingBubbleService : Service() {
-    override fun onBind(intent: Intent?): IBinder? = null
-}
-`,
+    "path": "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+    "category": "Live Wallpaper & Orb",
+    "summary": "HD Adaptive App Icon definition.",
+    "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <background android:drawable=\"@drawable/ic_launcher_background\" />\n    <foreground android:drawable=\"@drawable/ic_launcher_foreground\" />\n</adaptive-icon>\n"
   },
   {
-    path: 'app/build.gradle.kts',
-    category: 'Gradle & Manifest',
-    summary: 'Kotlin + Jetpack Compose, Material3 Adaptive, CameraX, ML Kit Latin OCR, BiometricPrompt, EncryptedSharedPreferences.',
-    content: `plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
-}
-
-android {
-    namespace = "com.hidayatai.assistant"
-    compileSdk = 35
-
-    defaultConfig {
-        applicationId = "com.hidayatai.assistant"
-        minSdk = 26
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.1.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
-
-    buildTypes {
-        release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-        }
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
-    buildFeatures {
-        compose = true
-        buildConfig = true
-    }
-}
-
-dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2025.02.00")
-    implementation(composeBom)
-    implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("androidx.activity:activity-compose:1.10.0")
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material3:material3-window-size-class")
-    implementation("androidx.navigation:navigation-compose:2.8.6")
-
-    // Security & Local Encrypted Voice Templates
-    implementation("androidx.biometric:biometric:1.1.0")
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
-    implementation("androidx.datastore:datastore-preferences:1.1.2")
-
-    // CameraX & English OCR (Urdu/Pashto offline Tesseract model requires physical device testing)
-    val cameraX = "1.4.1"
-    implementation("androidx.camera:camera-core:$cameraX")
-    implementation("androidx.camera:camera-camera2:$cameraX")
-    implementation("androidx.camera:camera-lifecycle:$cameraX")
-    implementation("androidx.camera:camera-view:$cameraX")
-    implementation("com.google.mlkit:text-recognition:16.0.1")
-
-    // Coroutines
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-}
-`,
+    "path": "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+    "category": "Live Wallpaper & Orb",
+    "summary": "HD Round Adaptive App Icon definition.",
+    "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <background android:drawable=\"@drawable/ic_launcher_background\" />\n    <foreground android:drawable=\"@drawable/ic_launcher_foreground\" />\n</adaptive-icon>\n"
   },
   {
-    path: 'app/src/main/AndroidManifest.xml',
-    category: 'Gradle & Manifest',
-    summary: 'Declares HidayatOrbWallpaperService (Orb behind original phone icons), AccessibilityService, Foreground Voice Service, and optional Floating Bubble.',
-    content: `<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <uses-feature
-        android:name="android.software.live_wallpaper"
-        android:required="false" />
-
-    <!-- User-approved runtime & special permissions -->
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent>
-    </queries>
-
-    <application
-        android:allowBackup="false"
-        android:label="Hidayat AI"
-        android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.NoActionBar">
-
-        <!-- One-time Setup & Companion Activity (user closes this after setup; Orb stays behind original home icons) -->
-        <activity
-            android:name=".MainActivity"
-            android:exported="true"
-            android:launchMode="singleTask"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|fontScale">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-
-        <!-- LIVE WALLPAPER SERVICE: Renders the Permanent Approved AI Orb directly BEHIND the phone's ORIGINAL home-screen icons -->
-        <service
-            android:name=".wallpaper.HidayatOrbWallpaperService"
-            android:exported="true"
-            android:label="Hidayat AI Orb"
-            android:permission="android.permission.BIND_WALLPAPER">
-            <intent-filter>
-                <action android:name="android.service.wallpaper.WallpaperService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.wallpaper"
-                android:resource="@xml/hidayat_orb_wallpaper" />
-        </service>
-
-        <!-- Real AccessibilityService for permitted mobile voice control & screen reading -->
-        <service
-            android:name=".accessibility.HidayatAccessibilityService"
-            android:exported="false"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_service_config" />
-        </service>
-
-        <!-- Foreground Voice Activation Service (Android 14+ microphone type) -->
-        <service
-            android:name=".service.VoiceActivationForegroundService"
-            android:exported="false"
-            android:foregroundServiceType="microphone" />
-
-        <!-- Floating Assistant Bubble Overlay Service (optional, requires SYSTEM_ALERT_WINDOW) -->
-        <service
-            android:name=".overlay.FloatingBubbleService"
-            android:exported="false" />
-
-        <!-- Restart recovery receiver where Android OEM policies permit -->
-        <receiver
-            android:name=".service.BootRecoveryReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
-    </application>
-</manifest>
-`,
+    "path": "android/app/src/main/res/drawable/ic_launcher_background.xml",
+    "category": "Live Wallpaper & Orb",
+    "summary": "Obsidian radial gradient background vector for HD Adaptive Icon.",
+    "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<vector xmlns:android=\"http://schemas.android.com/apk/res/android\"\n    xmlns:aapt=\"http://schemas.android.com/aapt\"\n    android:width=\"108dp\"\n    android:height=\"108dp\"\n    android:viewportWidth=\"108\"\n    android:viewportHeight=\"108\">\n    <path android:pathData=\"M0,0h108v108h-108z\">\n        <aapt:attr name=\"android:fillColor\">\n            <gradient\n                android:type=\"radial\"\n                android:centerX=\"54\"\n                android:centerY=\"54\"\n                android:gradientRadius=\"74\"\n                android:startColor=\"#151D3B\"\n                android:centerColor=\"#0B0F21\"\n                android:endColor=\"#060812\" />\n        </aapt:attr>\n    </path>\n</vector>\n"
   },
   {
-    path: 'app/src/main/res/xml/hidayat_orb_wallpaper.xml',
-    category: 'Live Wallpaper & Orb',
-    summary: 'System Live Wallpaper descriptor placing the Hidayat AI Orb behind the user’s original mobile icons without replacing their launcher.',
-    content: `<?xml version="1.0" encoding="utf-8"?>
-<wallpaper xmlns:android="http://schemas.android.com/apk/res/android"
-    android:description="@string/orb_wallpaper_description"
-    android:settingsActivity="com.hidayatai.assistant.MainActivity"
-    android:showMetadataInPreview="true" />
-`,
+    "path": "android/app/src/main/res/drawable/ic_launcher_foreground.xml",
+    "category": "Live Wallpaper & Orb",
+    "summary": "Deep-blue & violet neon Hidayat AI Orb + acoustic wave HD foreground icon.",
+    "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<vector xmlns:android=\"http://schemas.android.com/apk/res/android\"\n    xmlns:aapt=\"http://schemas.android.com/aapt\"\n    android:width=\"108dp\"\n    android:height=\"108dp\"\n    android:viewportWidth=\"108\"\n    android:viewportHeight=\"108\">\n\n    <!-- Outer deep-blue & purple energy halo -->\n    <path android:pathData=\"M54,20a34,34 0 1,0 0,68a34,34 0 1,0 0,-68z\">\n        <aapt:attr name=\"android:fillColor\">\n            <gradient\n                android:type=\"radial\"\n                android:centerX=\"54\"\n                android:centerY=\"54\"\n                android:gradientRadius=\"34\"\n                android:startColor=\"#883B82F6\"\n                android:centerColor=\"#557C3AED\"\n                android:endColor=\"#00070912\" />\n        </aapt:attr>\n    </path>\n\n    <!-- Main transparent dark glass orb core -->\n    <path android:pathData=\"M54,29a25,25 0 1,0 0,50a25,25 0 1,0 0,-50z\">\n        <aapt:attr name=\"android:fillColor\">\n            <gradient\n                android:type=\"linear\"\n                android:startX=\"32\"\n                android:startY=\"30\"\n                android:endX=\"76\"\n                android:endY=\"78\"\n                android:startColor=\"#2563EB\"\n                android:centerColor=\"#131B3A\"\n                android:endColor=\"#7C3AED\" />\n        </aapt:attr>\n    </path>\n\n    <!-- Luminous inner core highlight -->\n    <path android:pathData=\"M48,36a14,14 0 1,0 0,28a14,14 0 1,0 0,-28z\">\n        <aapt:attr name=\"android:fillColor\">\n            <gradient\n                android:type=\"radial\"\n                android:centerX=\"47\"\n                android:centerY=\"46\"\n                android:gradientRadius=\"14\"\n                android:startColor=\"#CC93C5FD\"\n                android:centerColor=\"#553B82F6\"\n                android:endColor=\"#00000000\" />\n        </aapt:attr>\n    </path>\n\n    <!-- Crisp neon cobalt-violet ring -->\n    <path\n        android:pathData=\"M54,29a25,25 0 1,0 0,50a25,25 0 1,0 0,-50z\"\n        android:strokeWidth=\"2.4\"\n        android:strokeColor=\"#93C5FD\"\n        android:fillColor=\"#00000000\" />\n\n    <!-- Outer orbital light arcs -->\n    <path\n        android:pathData=\"M31,42 A26,26 0 0,1 67,31\"\n        android:strokeWidth=\"2.2\"\n        android:strokeLineCap=\"round\"\n        android:strokeColor=\"#60A5FA\"\n        android:fillColor=\"#00000000\" />\n    <path\n        android:pathData=\"M77,66 A26,26 0 0,1 41,77\"\n        android:strokeWidth=\"2.2\"\n        android:strokeLineCap=\"round\"\n        android:strokeColor=\"#A855F7\"\n        android:fillColor=\"#00000000\" />\n\n    <!-- Minimal center acoustic wave mark -->\n    <path\n        android:pathData=\"M46,52 L46,56 M50,48 L50,60 M54,44 L54,64 M58,48 L58,60 M62,52 L62,56\"\n        android:strokeWidth=\"2.5\"\n        android:strokeLineCap=\"round\"\n        android:strokeColor=\"#F8FAFC\" />\n</vector>\n"
   },
   {
-    path: 'app/src/main/java/com/hidayatai/assistant/wallpaper/HidayatOrbWallpaperService.kt',
-    category: 'Live Wallpaper & Orb',
-    summary: 'Genuine Android WallpaperService rendering the animated deep-blue/purple AI Orb directly behind original phone home-screen icons and reacting to live voice listening.',
-    content: `package com.hidayatai.assistant.wallpaper
-
-import android.graphics.*
-import android.os.Handler
-import android.os.Looper
-import android.service.wallpaper.WallpaperService
-import android.view.SurfaceHolder
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlin.math.cos
-import kotlin.math.min
-import kotlin.math.sin
-
-enum class OrbVisualMode { IDLE, LISTENING, PROCESSING, SPEAKING }
-
-/**
- * Shared live state bus updated by VoiceActivationForegroundService so the AI Orb
- * behind the user's ORIGINAL home-screen icons reacts immediately when "Hey Hidayat" is spoken.
- */
-object OrbStateBus {
-    val mode = MutableStateFlow(OrbVisualMode.IDLE)
-    val audioAmplitude = MutableStateFlow(0f)
-}
-
-/**
- * Renders the Permanent Approved Hidayat AI Orb on the Android System Wallpaper layer—
- * visually BEHIND the user's original home-screen icons even after the Hidayat AI app is closed.
- * Automatically pauses rendering when the home screen is hidden to protect battery.
- */
-class HidayatOrbWallpaperService : WallpaperService() {
-
-    override fun onCreateEngine(): Engine = HidayatOrbEngine()
-
-    inner class HidayatOrbEngine : Engine() {
-        private val handler = Handler(Looper.getMainLooper())
-        private var visible = false
-        private var phase = 0f
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-        }
-
-        private val drawRunnable = object : Runnable {
-            override fun run() {
-                if (!visible) return
-                drawFrame()
-                // 30fps idle for battery efficiency; 60fps when actively listening or speaking
-                val delayMs = if (OrbStateBus.mode.value == OrbVisualMode.IDLE) 33L else 16L
-                handler.postDelayed(this, delayMs)
-            }
-        }
-
-        override fun onVisibilityChanged(isVisible: Boolean) {
-            visible = isVisible
-            handler.removeCallbacks(drawRunnable)
-            if (visible) {
-                handler.post(drawRunnable)
-            }
-        }
-
-        override fun onSurfaceDestroyed(holder: SurfaceHolder) {
-            visible = false
-            handler.removeCallbacks(drawRunnable)
-            super.onSurfaceDestroyed(holder)
-        }
-
-        private fun drawFrame() {
-            val holder = surfaceHolder ?: return
-            var canvas: Canvas? = null
-            try {
-                canvas = holder.lockCanvas() ?: return
-                val w = canvas.width.toFloat()
-                val h = canvas.height.toFloat()
-                val cx = w / 2f
-                val cy = h * 0.46f
-
-                val mode = OrbStateBus.mode.value
-                val amp = OrbStateBus.audioAmplitude.value.coerceIn(0f, 1f)
-                val speed = when (mode) {
-                    OrbVisualMode.LISTENING -> 0.055f
-                    OrbVisualMode.PROCESSING -> 0.075f
-                    OrbVisualMode.SPEAKING -> 0.048f
-                    OrbVisualMode.IDLE -> 0.022f
-                }
-                phase += speed
-
-                val breathe = 1f + sin(phase) * 0.035f + amp * 0.11f
-                val baseRadius = min(w, h) * 0.30f * breathe
-
-                // Obsidian dark backdrop preserving icon legibility
-                canvas.drawColor(Color.parseColor("#070912"))
-
-                // 1. Subtle deep-blue & purple ambient energy halo
-                paint.shader = RadialGradient(
-                    cx, cy, baseRadius * 1.65f,
-                    intArrayOf(
-                        Color.argb(72, 37, 99, 235),
-                        Color.argb(44, 109, 40, 217),
-                        Color.TRANSPARENT
-                    ),
-                    floatArrayOf(0.25f, 0.62f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-                canvas.drawCircle(cx, cy, baseRadius * 1.65f, paint)
-
-                // 2. Transparent dark obsidian orb core
-                paint.shader = RadialGradient(
-                    cx - baseRadius * 0.22f,
-                    cy - baseRadius * 0.22f,
-                    baseRadius,
-                    intArrayOf(
-                        Color.argb(95, 29, 78, 216),
-                        Color.argb(190, 15, 23, 52),
-                        Color.argb(115, 88, 28, 135)
-                    ),
-                    floatArrayOf(0f, 0.55f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-                canvas.drawCircle(cx, cy, baseRadius, paint)
-
-                // 3. Rotating internal energy plumes
-                val px = cx + cos(phase * 0.9f) * baseRadius * 0.28f
-                val py = cy + sin(phase * 0.9f) * baseRadius * 0.28f
-                paint.shader = RadialGradient(
-                    px, py, baseRadius * 0.72f,
-                    intArrayOf(Color.argb(120, 139, 92, 246), Color.TRANSPARENT),
-                    null,
-                    Shader.TileMode.CLAMP
-                )
-                canvas.drawCircle(cx, cy, baseRadius * 0.94f, paint)
-                paint.shader = null
-
-                // 4. Luminous blue-to-purple outer neon rim & rotating orbital arcs
-                val rimRect = RectF(
-                    cx - baseRadius, cy - baseRadius,
-                    cx + baseRadius, cy + baseRadius
-                )
-                strokePaint.strokeWidth = 5f
-                strokePaint.shader = SweepGradient(
-                    cx, cy,
-                    intArrayOf(
-                        Color.parseColor("#60A5FA"),
-                        Color.parseColor("#8B5CF6"),
-                        Color.parseColor("#2563EB"),
-                        Color.parseColor("#60A5FA")
-                    ),
-                    null
-                )
-                canvas.save()
-                canvas.rotate(Math.toDegrees(phase.toDouble()).toFloat(), cx, cy)
-                canvas.drawArc(rimRect, 0f, 360f, false, strokePaint)
-
-                val orbitRect = RectF(
-                    cx - baseRadius * 1.09f, cy - baseRadius * 1.09f,
-                    cx + baseRadius * 1.09f, cy + baseRadius * 1.09f
-                )
-                strokePaint.strokeWidth = 4f
-                canvas.drawArc(orbitRect, -25f, 110f, false, strokePaint)
-                canvas.drawArc(orbitRect, 155f, 100f, false, strokePaint)
-                canvas.restore()
-            } finally {
-                if (canvas != null) {
-                    holder.unlockCanvasAndPost(canvas)
-                }
-            }
-        }
-    }
-}
-`,
+    "path": "android/app/src/main/res/values/strings.xml",
+    "category": "Gradle & Manifest",
+    "summary": "App name, Live Wallpaper description, and Accessibility Service description.",
+    "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <string name=\"app_name\">Hidayat AI</string>\n    <string name=\"orb_wallpaper_description\">Battery-saving dimmed blue and purple Hidayat AI Orb behind your original phone icons. Double-tap the center Orb to wake Hidayat AI.</string>\n    <string name=\"accessibility_service_description\">Provides complete permitted hands-free mobile control, screen reading, button clicking, and navigation for blind and disabled users.</string>\n</resources>\n"
   },
   {
-    path: 'app/src/main/java/com/hidayatai/assistant/setup/OriginalHomeOrbSetup.kt',
-    category: 'Live Wallpaper & Orb',
-    summary: 'Opens Android’s official 1-tap Set Live Wallpaper dialog so the Orb stays behind the user’s original icons after closing the app.',
-    content: `package com.hidayatai.assistant.setup
-
-import android.app.WallpaperManager
-import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
-import com.hidayatai.assistant.wallpaper.HidayatOrbWallpaperService
-
-/**
- * Official Android workflow to place the Hidayat AI Orb directly BEHIND the phone's
- * original home-screen icons without replacing the user's stock launcher.
- *
- * NOTE: Android security requires the user to tap "Set Wallpaper" once in the system preview.
- * After tapping Set Wallpaper and enabling Accessibility + Voice Service, the user can close
- * the Hidayat AI app window completely—the Orb stays behind original icons and responds to "Hey Hidayat".
- */
-object OriginalHomeOrbSetup {
-
-    fun openApplyOrbBehindIconsIntent(context: Context): Intent {
-        val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {
-            putExtra(
-                WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
-                ComponentName(context, HidayatOrbWallpaperService::class.java)
-            )
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        return if (intent.resolveActivity(context.packageManager) != null) {
-            intent
-        } else {
-            Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        }
-    }
-
-    fun isHidayatOrbActiveWallpaper(context: Context): Boolean {
-        val info = WallpaperManager.getInstance(context).wallpaperInfo ?: return false
-        return info.serviceName == HidayatOrbWallpaperService::class.java.name
-    }
-}
-`,
+    "path": "android/app/src/main/res/xml/hidayat_orb_wallpaper.xml",
+    "category": "Live Wallpaper & Orb",
+    "summary": "Live Wallpaper metadata linking to Hidayat AI Settings.",
+    "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<wallpaper xmlns:android=\"http://schemas.android.com/apk/res/android\"\n    android:description=\"@string/orb_wallpaper_description\"\n    android:settingsActivity=\"com.hidayatai.assistant.MainActivity\"\n    android:showMetadataInPreview=\"true\" />\n"
   },
   {
-    path: 'app/src/main/res/xml/accessibility_service_config.xml',
-    category: 'Accessibility & OCR',
-    summary: 'AccessibilityService configuration enabling accessible content retrieval, gestures, and Volume + double-press key filtering.',
-    content: `<?xml version="1.0" encoding="utf-8"?>
-<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewFocused"
-    android:accessibilityFeedbackType="feedbackSpoken"
-    android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows|flagRequestFilterKeyEvents"
-    android:canPerformGestures="true"
-    android:canRequestFilterKeyEvents="true"
-    android:canRetrieveWindowContent="true"
-    android:description="@string/accessibility_service_description"
-    android:notificationTimeout="150" />
-`,
+    "path": "android/app/src/main/res/xml/accessibility_service_config.xml",
+    "category": "Accessibility & OCR",
+    "summary": "Permitted AccessibilityService configuration for blind screen reading, gestures, and UI interaction.",
+    "content": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<accessibility-service xmlns:android=\"http://schemas.android.com/apk/res/android\"\n    android:accessibilityEventTypes=\"typeWindowStateChanged|typeWindowContentChanged|typeViewFocused\"\n    android:accessibilityFeedbackType=\"feedbackSpoken\"\n    android:accessibilityFlags=\"flagReportViewIds|flagRetrieveInteractiveWindows\"\n    android:canPerformGestures=\"true\"\n    android:canRetrieveWindowContent=\"true\"\n    android:description=\"@string/accessibility_service_description\"\n    android:notificationTimeout=\"150\" />\n"
   },
   {
-    path: 'app/src/main/java/com/hidayatai/assistant/accessibility/HidayatAccessibilityService.kt',
-    category: 'Accessibility & OCR',
-    summary: 'Real AccessibilityService detecting double-press Volume + to trigger single-command listening, plus Back/Home/Recents, screen reading, and gestures.',
-    content: `package com.hidayatai.assistant.accessibility
-
-import android.accessibilityservice.AccessibilityService
-import android.accessibilityservice.GestureDescription
-import android.graphics.Path
-import android.os.Bundle
-import android.os.SystemClock
-import android.view.KeyEvent
-import android.view.accessibility.AccessibilityEvent
-import android.view.accessibility.AccessibilityNodeInfo
-import com.hidayatai.assistant.service.VoiceActivationForegroundService
-import com.hidayatai.assistant.wallpaper.OrbStateBus
-import com.hidayatai.assistant.wallpaper.OrbVisualMode
-
-/**
- * Permitted Android AccessibilityService for Hidayat AI.
- * Listens for a quick DOUBLE-PRESS of Volume Up (KEYCODE_VOLUME_UP within 450ms) to trigger
- * voice listening on demand—staying silent for everyone else until triggered.
- */
-class HidayatAccessibilityService : AccessibilityService() {
-
-    private var lastVolumeUpPressMs: Long = 0L
-
-    companion object {
-        private const val DOUBLE_PRESS_WINDOW_MS = 450L
-
-        @Volatile
-        var instance: HidayatAccessibilityService? = null
-            private set
-    }
-
-    override fun onServiceConnected() {
-        super.onServiceConnected()
-        instance = this
-    }
-
-    /**
-     * Detects Volume Up pressed twice quickly anywhere on the unlocked device (including the
-     * original home screen) so Hidayat AI activates ONLY when the owner triggers it.
-     */
-    override fun onKeyEvent(event: KeyEvent?): Boolean {
-        if (event == null || event.keyCode != KeyEvent.KEYCODE_VOLUME_UP) {
-            return super.onKeyEvent(event)
-        }
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-            val now = SystemClock.uptimeMillis()
-            if (now - lastVolumeUpPressMs <= DOUBLE_PRESS_WINDOW_MS) {
-                lastVolumeUpPressMs = 0L
-                OrbStateBus.mode.value = OrbVisualMode.LISTENING
-                VoiceActivationForegroundService.triggerSingleCommandListening(this)
-                return true // Consume the second Volume + press so volume does not jump
-            }
-            lastVolumeUpPressMs = now
-        }
-        return super.onKeyEvent(event)
-    }
-
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // Event-driven only; avoid continuous heavy polling to protect battery.
-    }
-
-    override fun onInterrupt() {
-        // Stop active spoken readouts gracefully if interrupted by system accessibility.
-    }
-
-    override fun onDestroy() {
-        if (instance === this) instance = null
-        super.onDestroy()
-    }
-
-    fun navigateBack(): Boolean = performGlobalAction(GLOBAL_ACTION_BACK)
-    fun navigateHome(): Boolean = performGlobalAction(GLOBAL_ACTION_HOME)
-    fun openRecents(): Boolean = performGlobalAction(GLOBAL_ACTION_RECENTS)
-
-    fun readAccessibleScreenSummary(maxItems: Int = 25): List<String> {
-        val root = rootInActiveWindow ?: return emptyList()
-        val items = mutableListOf<String>()
-        collectReadableNodes(root, items, maxItems)
-        return items.distinct()
-    }
-
-    private fun collectReadableNodes(
-        node: AccessibilityNodeInfo?,
-        output: MutableList<String>,
-        limit: Int
-    ) {
-        if (node == null || output.size >= limit) return
-        if (node.isPassword) return
-
-        val label = (node.text ?: node.contentDescription)?.toString()?.trim()
-        if (!label.isNullOrEmpty() && node.isVisibleToUser) {
-            output.add(label)
-        }
-        for (i in 0 until node.childCount) {
-            collectReadableNodes(node.getChild(i), output, limit)
-            if (output.size >= limit) break
-        }
-    }
-
-    fun clickElementByLabel(query: String): Boolean {
-        val root = rootInActiveWindow ?: return false
-        val matches = root.findAccessibilityNodeInfosByText(query)
-        val clickable = matches.firstOrNull { it.isVisibleToUser && !it.isPassword }
-            ?.let { findClickableParent(it) } ?: return false
-        return clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-    }
-
-    fun typeTextInFocusedField(text: String): Boolean {
-        val root = rootInActiveWindow ?: return false
-        val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
-        if (focused.isPassword) return false
-        val args = Bundle().apply {
-            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
-        }
-        return focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
-    }
-
-    fun scrollForward(): Boolean {
-        val metrics = resources.displayMetrics
-        val x = metrics.widthPixels * 0.5f
-        val path = Path().apply {
-            moveTo(x, metrics.heightPixels * 0.72f)
-            lineTo(x, metrics.heightPixels * 0.28f)
-        }
-        val gesture = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(path, 0L, 280L))
-            .build()
-        return dispatchGesture(gesture, null, null)
-    }
-
-    private fun findClickableParent(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
-        var current = node
-        while (current != null) {
-            if (current.isClickable) return current
-            current = current.parent
-        }
-        return null
-    }
-}
-`,
+    "path": "android/app/src/main/java/com/hidayatai/assistant/MainActivity.kt",
+    "category": "Setup & Docs",
+    "summary": "Premium 3-tab Jetpack Compose Setup, Settings (Strict Language, Natural Voice, Dim Orb), and Commands/Camera UI.",
+    "content": "package com.hidayatai.assistant\n\nimport android.Manifest\nimport android.content.Context\nimport android.content.Intent\nimport android.content.pm.PackageManager\nimport android.net.Uri\nimport android.os.Build\nimport android.os.Bundle\nimport android.os.PowerManager\nimport android.provider.Settings\nimport android.speech.tts.TextToSpeech\nimport androidx.activity.compose.rememberLauncherForActivityResult\nimport androidx.activity.compose.setContent\nimport androidx.activity.result.contract.ActivityResultContracts\nimport androidx.compose.animation.core.LinearEasing\nimport androidx.compose.animation.core.RepeatMode\nimport androidx.compose.animation.core.animateFloat\nimport androidx.compose.animation.core.infiniteRepeatable\nimport androidx.compose.animation.core.rememberInfiniteTransition\nimport androidx.compose.animation.core.tween\nimport androidx.compose.foundation.BorderStroke\nimport androidx.compose.foundation.Canvas\nimport androidx.compose.foundation.background\nimport androidx.compose.foundation.layout.*\nimport androidx.compose.foundation.rememberScrollState\nimport androidx.compose.foundation.shape.RoundedCornerShape\nimport androidx.compose.foundation.verticalScroll\nimport androidx.compose.material3.*\nimport androidx.compose.runtime.*\nimport androidx.compose.ui.Alignment\nimport androidx.compose.ui.Modifier\nimport androidx.compose.ui.geometry.Offset\nimport androidx.compose.ui.graphics.Brush\nimport androidx.compose.ui.graphics.Color\nimport androidx.compose.ui.graphics.StrokeCap\nimport androidx.compose.ui.graphics.drawscope.Stroke\nimport androidx.compose.ui.graphics.drawscope.rotate\nimport androidx.compose.ui.platform.LocalContext\nimport androidx.compose.ui.text.font.FontWeight\nimport androidx.compose.ui.unit.dp\nimport androidx.compose.ui.unit.sp\nimport androidx.core.content.ContextCompat\nimport androidx.fragment.app.FragmentActivity\nimport androidx.lifecycle.Lifecycle\nimport androidx.lifecycle.LifecycleEventObserver\nimport androidx.lifecycle.LifecycleOwner\nimport com.hidayatai.assistant.accessibility.HidayatAccessibilityService\nimport com.hidayatai.assistant.data.AssistantLanguage\nimport com.hidayatai.assistant.data.HidayatPrefs\nimport com.hidayatai.assistant.ocr.CameraVisionActivity\nimport com.hidayatai.assistant.overlay.FloatingBubbleService\nimport com.hidayatai.assistant.service.VoiceActivationForegroundService\nimport com.hidayatai.assistant.setup.OriginalHomeOrbSetup\nimport com.hidayatai.assistant.voice.NaturalVoiceHelper\n\nprivate val ObsidianBg = Color(0xFF070912)\nprivate val SurfaceCard = Color(0xFF0E1426)\nprivate val BorderHairline = Color(0xFF1F2A44)\nprivate val AccentBlue = Color(0xFF2563EB)\nprivate val AccentViolet = Color(0xFF7C3AED)\nprivate val TextMuted = Color(0xFF94A3B8)\nprivate val StatusGreen = Color(0xFF34D399)\nprivate val StatusAmber = Color(0xFFFBBF24)\n\nclass MainActivity : FragmentActivity() {\n\n    private var previewTts: TextToSpeech? = null\n    private var ttsReady = false\n\n    override fun onCreate(savedInstanceState: Bundle?) {\n        super.onCreate(savedInstanceState)\n        val prefs = HidayatPrefs(this)\n\n        previewTts = TextToSpeech(this) { status ->\n            ttsReady = status == TextToSpeech.SUCCESS\n            if (ttsReady) {\n                NaturalVoiceHelper.configureNaturalVoice(\n                    previewTts!!,\n                    prefs.selectedLanguage,\n                    prefs.speechRate,\n                    prefs.voicePitch\n                )\n            }\n        }\n\n        setContent {\n            val darkPalette = darkColorScheme(\n                primary = AccentBlue,\n                secondary = AccentViolet,\n                background = ObsidianBg,\n                surface = SurfaceCard,\n                onPrimary = Color.White,\n                onBackground = Color.White,\n                onSurface = Color.White\n            )\n            MaterialTheme(colorScheme = darkPalette) {\n                HidayatAppRoot(\n                    prefs = prefs,\n                    onSpeakSample = { text, lang, rate, pitch ->\n                        if (ttsReady && previewTts != null) {\n                            NaturalVoiceHelper.configureNaturalVoice(previewTts!!, lang, rate, pitch)\n                            previewTts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, \"setup_sample\")\n                        }\n                    },\n                    onCloseApp = { moveTaskToBack(true) }\n                )\n            }\n        }\n    }\n\n    override fun onDestroy() {\n        previewTts?.shutdown()\n        super.onDestroy()\n    }\n}\n\nprivate data class LivePermStatus(\n    val micGranted: Boolean,\n    val cameraGranted: Boolean,\n    val wallpaperActive: Boolean,\n    val accessibilityActive: Boolean,\n    val batteryUnrestricted: Boolean,\n    val overlayGranted: Boolean\n)\n\nprivate fun readLivePermissions(context: Context): LivePermStatus {\n    val mic = ContextCompat.checkSelfPermission(\n        context,\n        Manifest.permission.RECORD_AUDIO\n    ) == PackageManager.PERMISSION_GRANTED\n    val cam = ContextCompat.checkSelfPermission(\n        context,\n        Manifest.permission.CAMERA\n    ) == PackageManager.PERMISSION_GRANTED\n    val wp = OriginalHomeOrbSetup.isHidayatOrbActiveWallpaper(context)\n    val a11y = HidayatAccessibilityService.instance != null\n    val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager\n    val battery = pm?.isIgnoringBatteryOptimizations(context.packageName) == true\n    val overlay = Settings.canDrawOverlays(context)\n    return LivePermStatus(mic, cam, wp, a11y, battery, overlay)\n}\n\n@Composable\nprivate fun HidayatAppRoot(\n    prefs: HidayatPrefs,\n    onSpeakSample: (String, AssistantLanguage, Float, Float) -> Unit,\n    onCloseApp: () -> Unit\n) {\n    val context = LocalContext.current\n    var selectedTab by remember { mutableIntStateOf(0) }\n    var activeLanguage by remember { mutableStateOf(prefs.selectedLanguage) }\n    var speechRate by remember { mutableFloatStateOf(prefs.speechRate) }\n    var voicePitch by remember { mutableFloatStateOf(prefs.voicePitch) }\n    var orbDimness by remember { mutableFloatStateOf(prefs.orbIdleBrightness) }\n    var blindLargeMode by remember { mutableStateOf(prefs.blindLargeMode) }\n    var floatingBubbleOn by remember { mutableStateOf(prefs.floatingBubbleEnabled) }\n    var statusBanner by remember {\n        mutableStateOf(\"Double-tap the center AI Orb on your original home screen to wake Hidayat AI.\")\n    }\n    var permStatus by remember { mutableStateOf(readLivePermissions(context)) }\n\n    // Re-check all Android permissions automatically when returning from System Settings\n    val lifecycleOwner = context as? LifecycleOwner\n    DisposableEffect(lifecycleOwner) {\n        val observer = LifecycleEventObserver { _, event ->\n            if (event == Lifecycle.Event.ON_RESUME) {\n                permStatus = readLivePermissions(context)\n                if (permStatus.micGranted && prefs.backgroundAssistantEnabled) {\n                    ContextCompat.startForegroundService(\n                        context,\n                        Intent(context, VoiceActivationForegroundService::class.java)\n                    )\n                }\n            }\n        }\n        lifecycleOwner?.lifecycle?.addObserver(observer)\n        onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }\n    }\n\n    val runtimePermLauncher = rememberLauncherForActivityResult(\n        ActivityResultContracts.RequestMultiplePermissions()\n    ) { results ->\n        permStatus = readLivePermissions(context)\n        val micOk = results[Manifest.permission.RECORD_AUDIO] == true || permStatus.micGranted\n        if (micOk) {\n            prefs.backgroundAssistantEnabled = true\n            ContextCompat.startForegroundService(\n                context,\n                Intent(context, VoiceActivationForegroundService::class.java)\n            )\n            statusBanner = \"Silent standby active. Hidayat AI stays quiet until you double-tap the center Orb.\"\n            onSpeakSample(\n                NaturalVoiceHelper.phrase(activeLanguage, \"greeting\"),\n                activeLanguage,\n                speechRate,\n                voicePitch\n            )\n        } else {\n            statusBanner = \"Microphone permission is required so Hidayat AI can hear your commands.\"\n        }\n    }\n\n    val readyCount = listOf(\n        permStatus.micGranted,\n        permStatus.wallpaperActive,\n        permStatus.accessibilityActive\n    ).count { it }\n\n    Scaffold(\n        containerColor = ObsidianBg,\n        bottomBar = {\n            NavigationBar(\n                containerColor = Color(0xFF0A0F1E),\n                tonalElevation = 0.dp\n            ) {\n                listOf(\"Setup\", \"Settings\", \"Commands\").forEachIndexed { idx, label ->\n                    NavigationBarItem(\n                        selected = selectedTab == idx,\n                        onClick = { selectedTab = idx },\n                        icon = {\n                            Text(\n                                text = when (idx) {\n                                    0 -> \"1\"\n                                    1 -> \"2\"\n                                    else -> \"3\"\n                                },\n                                fontWeight = FontWeight.Bold\n                            )\n                        },\n                        label = { Text(label, maxLines = 1) }\n                    )\n                }\n            }\n        }\n    ) { innerPadding ->\n        Column(\n            modifier = Modifier\n                .fillMaxSize()\n                .padding(innerPadding)\n                .verticalScroll(rememberScrollState())\n                .padding(horizontal = 18.dp, vertical = 16.dp),\n            verticalArrangement = Arrangement.spacedBy(16.dp)\n        ) {\n            // Top Header with Miniature Dimmed/Glowing Orb Emblem\n            Row(\n                modifier = Modifier.fillMaxWidth(),\n                horizontalArrangement = Arrangement.SpaceBetween,\n                verticalAlignment = Alignment.CenterVertically\n            ) {\n                Column(modifier = Modifier.weight(1f)) {\n                    Text(\n                        text = \"Hidayat AI\",\n                        fontSize = if (blindLargeMode) 26.sp else 22.sp,\n                        fontWeight = FontWeight.Bold,\n                        color = Color.White\n                    )\n                    Text(\n                        text = \"${activeLanguage.nativeLabel} · $readyCount/3 core permissions ready\",\n                        fontSize = if (blindLargeMode) 14.sp else 12.sp,\n                        color = TextMuted\n                    )\n                }\n                MiniOrbPreview(brightness = orbDimness)\n            }\n\n            when (selectedTab) {\n                0 -> SetupTabContent(\n                    activeLanguage = activeLanguage,\n                    permStatus = permStatus,\n                    statusBanner = statusBanner,\n                    largeMode = blindLargeMode,\n                    onPickLanguage = { lang ->\n                        activeLanguage = lang\n                        prefs.selectedLanguage = lang\n                        prefs.setupLanguageChosen = true\n                        onSpeakSample(lang.greeting, lang, speechRate, voicePitch)\n                    },\n                    onRequestRuntimePerms = {\n                        val list = mutableListOf(\n                            Manifest.permission.RECORD_AUDIO,\n                            Manifest.permission.CAMERA\n                        )\n                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {\n                            list.add(Manifest.permission.POST_NOTIFICATIONS)\n                        }\n                        runtimePermLauncher.launch(list.toTypedArray())\n                    },\n                    onApplyWallpaper = {\n                        context.startActivity(OriginalHomeOrbSetup.openApplyOrbBehindIconsIntent(context))\n                    },\n                    onOpenAccessibility = {\n                        context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))\n                    },\n                    onOpenBattery = {\n                        val intent = Intent(\n                            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,\n                            Uri.parse(\"package:${context.packageName}\")\n                        )\n                        runCatching { context.startActivity(intent) }.onFailure {\n                            context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))\n                        }\n                    },\n                    onOpenOverlay = {\n                        context.startActivity(\n                            Intent(\n                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,\n                                Uri.parse(\"package:${context.packageName}\")\n                            )\n                        )\n                    },\n                    onCloseApp = onCloseApp\n                )\n\n                1 -> SettingsTabContent(\n                    activeLanguage = activeLanguage,\n                    speechRate = speechRate,\n                    voicePitch = voicePitch,\n                    orbDimness = orbDimness,\n                    blindLargeMode = blindLargeMode,\n                    floatingBubbleOn = floatingBubbleOn,\n                    overlayGranted = permStatus.overlayGranted,\n                    onSelectLanguage = { lang ->\n                        activeLanguage = lang\n                        prefs.selectedLanguage = lang\n                        onSpeakSample(lang.greeting, lang, speechRate, voicePitch)\n                    },\n                    onRateChange = { v ->\n                        speechRate = v\n                        prefs.speechRate = v\n                    },\n                    onPitchChange = { v ->\n                        voicePitch = v\n                        prefs.voicePitch = v\n                    },\n                    onDimnessChange = { v ->\n                        orbDimness = v\n                        prefs.orbIdleBrightness = v\n                    },\n                    onBlindLargeToggle = { enabled ->\n                        blindLargeMode = enabled\n                        prefs.blindLargeMode = enabled\n                    },\n                    onFloatingBubbleToggle = { enabled ->\n                        floatingBubbleOn = enabled\n                        prefs.floatingBubbleEnabled = enabled\n                        val svc = Intent(context, FloatingBubbleService::class.java)\n                        if (enabled && permStatus.overlayGranted) {\n                            context.startService(svc)\n                        } else {\n                            context.stopService(svc)\n                        }\n                    },\n                    onTestVoice = {\n                        onSpeakSample(activeLanguage.greeting, activeLanguage, speechRate, voicePitch)\n                    }\n                )\n\n                else -> CommandsAndCameraTab(\n                    activeLanguage = activeLanguage,\n                    largeMode = blindLargeMode,\n                    onOpenCameraReader = {\n                        context.startActivity(Intent(context, CameraVisionActivity::class.java))\n                    },\n                    onSpeakGuide = { guideText ->\n                        onSpeakSample(guideText, activeLanguage, speechRate, voicePitch)\n                    }\n                )\n            }\n        }\n    }\n}\n\n@Composable\nprivate fun MiniOrbPreview(brightness: Float) {\n    val transition = rememberInfiniteTransition(label = \"mini_orb\")\n    val angle by transition.animateFloat(\n        initialValue = 0f,\n        targetValue = 360f,\n        animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing)),\n        label = \"angle\"\n    )\n    val pulse by transition.animateFloat(\n        initialValue = 0.95f,\n        targetValue = 1.05f,\n        animationSpec = infiniteRepeatable(tween(2800), RepeatMode.Reverse),\n        label = \"pulse\"\n    )\n\n    Canvas(modifier = Modifier.size(54.dp)) {\n        val r = (size.minDimension / 2.6f) * pulse\n        val c = Offset(size.width / 2f, size.height / 2f)\n        val alpha = (brightness.coerceIn(0.3f, 1f))\n\n        drawCircle(\n            brush = Brush.radialGradient(\n                listOf(\n                    AccentBlue.copy(alpha = 0.45f * alpha),\n                    AccentViolet.copy(alpha = 0.30f * alpha),\n                    Color.Transparent\n                ),\n                center = c,\n                radius = r * 1.45f\n            ),\n            radius = r * 1.45f,\n            center = c\n        )\n        drawCircle(\n            brush = Brush.radialGradient(\n                listOf(Color(0xFF1D4ED8).copy(alpha = 0.65f * alpha), Color(0xFF0F1734)),\n                center = c,\n                radius = r\n            ),\n            radius = r,\n            center = c\n        )\n        rotate(angle, pivot = c) {\n            drawArc(\n                brush = Brush.sweepGradient(listOf(Color(0xFF60A5FA), AccentViolet, AccentBlue)),\n                startAngle = 0f,\n                sweepAngle = 210f,\n                useCenter = false,\n                style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)\n            )\n        }\n    }\n}\n\n@Composable\nprivate fun SetupTabContent(\n    activeLanguage: AssistantLanguage,\n    permStatus: LivePermStatus,\n    statusBanner: String,\n    largeMode: Boolean,\n    onPickLanguage: (AssistantLanguage) -> Unit,\n    onRequestRuntimePerms: () -> Unit,\n    onApplyWallpaper: () -> Unit,\n    onOpenAccessibility: () -> Unit,\n    onOpenBattery: () -> Unit,\n    onOpenOverlay: () -> Unit,\n    onCloseApp: () -> Unit\n) {\n    // 1. Strict Single-Language Selection Card\n    SectionCard(title = \"1. Select One Assistant Language\") {\n        Text(\n            text = \"Hidayat AI will speak, greet, and listen strictly in this selected language (changeable anytime in Settings).\",\n            fontSize = if (largeMode) 15.sp else 13.sp,\n            color = TextMuted\n        )\n        Row(\n            modifier = Modifier.fillMaxWidth(),\n            horizontalArrangement = Arrangement.spacedBy(8.dp)\n        ) {\n            AssistantLanguage.entries.forEach { lang ->\n                val chosen = lang == activeLanguage\n                Button(\n                    onClick = { onPickLanguage(lang) },\n                    colors = ButtonDefaults.buttonColors(\n                        containerColor = if (chosen) AccentBlue else Color(0xFF151E36),\n                        contentColor = Color.White\n                    ),\n                    modifier = Modifier\n                        .weight(1f)\n                        .heightIn(min = 50.dp),\n                    shape = RoundedCornerShape(14.dp)\n                ) {\n                    Text(lang.nativeLabel, fontWeight = FontWeight.SemiBold, maxLines = 1)\n                }\n            }\n        }\n    }\n\n    // 2. Live Permission Wizard Cards\n    SectionCard(title = \"2. One-Time Permissions (Original Phone Screen)\") {\n        Text(\n            text = statusBanner,\n            fontSize = if (largeMode) 15.sp else 13.sp,\n            color = Color(0xFFBFDBFE)\n        )\n\n        PermissionRow(\n            title = \"Microphone, Camera & Notifications\",\n            detail = \"Required for voice commands after double-tap and Camera text reading.\",\n            granted = permStatus.micGranted && permStatus.cameraGranted,\n            buttonText = if (permStatus.micGranted && permStatus.cameraGranted) \"Verified\" else \"Allow Now\",\n            largeMode = largeMode,\n            onClick = onRequestRuntimePerms\n        )\n\n        PermissionRow(\n            title = \"AI Orb Behind Original Icons\",\n            detail = \"Tap Set Wallpaper once so the dimmed blue-purple Orb stays behind your stock phone icons.\",\n            granted = permStatus.wallpaperActive,\n            buttonText = if (permStatus.wallpaperActive) \"Active\" else \"Set AI Orb\",\n            largeMode = largeMode,\n            onClick = onApplyWallpaper\n        )\n\n        PermissionRow(\n            title = \"Accessibility Service (Mobile Control)\",\n            detail = \"Enable Hidayat AI in Accessibility settings for blind screen reading, clicking buttons, scrolling, and Back/Home.\",\n            granted = permStatus.accessibilityActive,\n            buttonText = if (permStatus.accessibilityActive) \"Enabled\" else \"Open Settings\",\n            largeMode = largeMode,\n            onClick = onOpenAccessibility\n        )\n\n        PermissionRow(\n            title = \"Battery Unrestricted (Recommended)\",\n            detail = \"Keeps silent standby reliable after closing the app.\",\n            granted = permStatus.batteryUnrestricted,\n            buttonText = if (permStatus.batteryUnrestricted) \"Unrestricted\" else \"Allow\",\n            largeMode = largeMode,\n            onClick = onOpenBattery\n        )\n\n        PermissionRow(\n            title = \"Floating Orb Inside Other Apps (Optional)\",\n            detail = \"Lets you double-tap a small Orb inside WhatsApp/YouTube when wallpaper is covered.\",\n            granted = permStatus.overlayGranted,\n            buttonText = if (permStatus.overlayGranted) \"Allowed\" else \"Optional\",\n            largeMode = largeMode,\n            onClick = onOpenOverlay\n        )\n    }\n\n    // 3. Close App CTA -> Original Mobile Screen\n    Button(\n        onClick = onCloseApp,\n        colors = ButtonDefaults.buttonColors(containerColor = AccentViolet),\n        shape = RoundedCornerShape(16.dp),\n        modifier = Modifier\n            .fillMaxWidth()\n            .heightIn(min = 58.dp)\n    ) {\n        Text(\n            text = \"Close App & Use Original Home Screen\",\n            fontSize = if (largeMode) 16.sp else 14.sp,\n            fontWeight = FontWeight.SemiBold\n        )\n    }\n}\n\n@Composable\nprivate fun SettingsTabContent(\n    activeLanguage: AssistantLanguage,\n    speechRate: Float,\n    voicePitch: Float,\n    orbDimness: Float,\n    blindLargeMode: Boolean,\n    floatingBubbleOn: Boolean,\n    overlayGranted: Boolean,\n    onSelectLanguage: (AssistantLanguage) -> Unit,\n    onRateChange: (Float) -> Unit,\n    onPitchChange: (Float) -> Unit,\n    onDimnessChange: (Float) -> Unit,\n    onBlindLargeToggle: (Boolean) -> Unit,\n    onFloatingBubbleToggle: (Boolean) -> Unit,\n    onTestVoice: () -> Unit\n) {\n    SectionCard(title = \"Language & Natural Voice\") {\n        Row(\n            modifier = Modifier.fillMaxWidth(),\n            horizontalArrangement = Arrangement.spacedBy(8.dp)\n        ) {\n            AssistantLanguage.entries.forEach { lang ->\n                val chosen = lang == activeLanguage\n                Button(\n                    onClick = { onSelectLanguage(lang) },\n                    colors = ButtonDefaults.buttonColors(\n                        containerColor = if (chosen) AccentBlue else Color(0xFF151E36)\n                    ),\n                    modifier = Modifier\n                        .weight(1f)\n                        .heightIn(min = 48.dp),\n                    shape = RoundedCornerShape(12.dp)\n                ) {\n                    Text(lang.nativeLabel, maxLines = 1)\n                }\n            }\n        }\n\n        Text(\"Speech Speed: ${\"%.2f\".format(speechRate)}x\", color = Color.White, fontSize = 14.sp)\n        Slider(value = speechRate, onValueChange = onRateChange, valueRange = 0.65f..1.45f)\n\n        Text(\"Voice Tone (Natural Pitch): ${\"%.2f\".format(voicePitch)}\", color = Color.White, fontSize = 14.sp)\n        Slider(value = voicePitch, onValueChange = onPitchChange, valueRange = 0.80f..1.20f)\n\n        Button(\n            onClick = onTestVoice,\n            shape = RoundedCornerShape(14.dp),\n            modifier = Modifier\n                .fillMaxWidth()\n                .heightIn(min = 50.dp)\n        ) {\n            Text(\"Test Greeting Voice (${activeLanguage.nativeLabel})\")\n        }\n    }\n\n    SectionCard(title = \"AI Orb Battery & Accessibility\") {\n        Text(\n            text = \"Standby Orb Brightness (Dim saves battery): ${(orbDimness * 100).toInt()}%\",\n            color = Color.White,\n            fontSize = 14.sp\n        )\n        Slider(value = orbDimness, onValueChange = onDimnessChange, valueRange = 0.22f..0.85f)\n\n        Row(\n            modifier = Modifier.fillMaxWidth(),\n            horizontalArrangement = Arrangement.SpaceBetween,\n            verticalAlignment = Alignment.CenterVertically\n        ) {\n            Column(modifier = Modifier.weight(1f)) {\n                Text(\"Blind & Low-Vision Large Mode\", color = Color.White, fontWeight = FontWeight.Medium)\n                Text(\"Larger readable controls and text\", color = TextMuted, fontSize = 12.sp)\n            }\n            Switch(checked = blindLargeMode, onCheckedChange = onBlindLargeToggle)\n        }\n\n        Row(\n            modifier = Modifier.fillMaxWidth(),\n            horizontalArrangement = Arrangement.SpaceBetween,\n            verticalAlignment = Alignment.CenterVertically\n        ) {\n            Column(modifier = Modifier.weight(1f)) {\n                Text(\"Floating Orb Inside Other Apps\", color = Color.White, fontWeight = FontWeight.Medium)\n                Text(\n                    text = if (overlayGranted) \"Double-tap bubble inside WhatsApp/YouTube\" else \"Allow Overlay in Setup tab first\",\n                    color = TextMuted,\n                    fontSize = 12.sp\n                )\n            }\n            Switch(\n                checked = floatingBubbleOn && overlayGranted,\n                enabled = overlayGranted,\n                onCheckedChange = onFloatingBubbleToggle\n            )\n        }\n    }\n}\n\n@Composable\nprivate fun CommandsAndCameraTab(\n    activeLanguage: AssistantLanguage,\n    largeMode: Boolean,\n    onOpenCameraReader: () -> Unit,\n    onSpeakGuide: (String) -> Unit\n) {\n    val commandsList = when (activeLanguage) {\n        AssistantLanguage.URDU -> listOf(\n            \"درمیان میں دو دفعہ ٹچ کریں — ہدایت سلام کہے گا اور آپ کا حکم سنے گا\",\n            \"یوٹیوب کھولو / واٹس ایپ کھولو / فون کھولو\",\n            \"اسکرین پر کیا لکھا ہے؟ (پوری اسکرین پڑھ کر سنائے گا)\",\n            \"کیمرہ کھولو / سامنے کیا لکھا ہے (کیمرہ سے متن پڑھ کر سنائے گا)\",\n            \"آواز کم کرو / آواز زیادہ کرو / واپس جاؤ / ہوم جاؤ\",\n            \"نیچے اسکرول کرو / اوپر اسکرول کرو / نوٹیفکیشن کھولو\"\n        )\n        AssistantLanguage.PASHTO -> listOf(\n            \"د سکرین په منځ کې دوه ځله ټچ وکړئ — هدایت به سلام ووايي او غږ به واوري\",\n            \"یوټیوب خلاص کړه / واټس اپ خلاص کړه / فون خلاص کړه\",\n            \"په سکرین څه لیکل شوي دي؟\",\n            \"کیمره خلاصه کړه / مخامخ متن ولوله\",\n            \"غږ کم کړه / غږ زیات کړه / شاته لاړ شه / اصلي سکرین ته لاړ شه\"\n        )\n        AssistantLanguage.ENGLISH -> listOf(\n            \"Double-tap the center AI Orb — Hidayat greets you and listens once\",\n            \"Open YouTube / Open WhatsApp / Open Phone / Open Settings\",\n            \"Read screen (reads every accessible button and label aloud)\",\n            \"Open Camera (captures printed text and reads it aloud)\",\n            \"Volume down / Volume up / Back / Home / Scroll down / Notifications\"\n        )\n    }\n\n    SectionCard(title = \"Camera Reader for Blind Users\") {\n        Text(\n            text = \"Open CameraX Reader to scan printed text in front of your phone and hear it spoken aloud.\",\n            fontSize = if (largeMode) 15.sp else 13.sp,\n            color = TextMuted\n        )\n        Button(\n            onClick = onOpenCameraReader,\n            shape = RoundedCornerShape(14.dp),\n            modifier = Modifier\n                .fillMaxWidth()\n                .heightIn(min = 54.dp)\n        ) {\n            Text(\"Open Camera Text Reader\")\n        }\n    }\n\n    SectionCard(title = \"Voice Commands (${activeLanguage.nativeLabel})\") {\n        commandsList.forEach { line ->\n            Text(\n                text = \"• $line\",\n                color = Color.White,\n                fontSize = if (largeMode) 15.sp else 13.sp,\n                lineHeight = if (largeMode) 22.sp else 19.sp\n            )\n        }\n        OutlinedButton(\n            onClick = { onSpeakGuide(commandsList.joinToString(\". \")) },\n            shape = RoundedCornerShape(14.dp),\n            modifier = Modifier\n                .fillMaxWidth()\n                .heightIn(min = 50.dp)\n        ) {\n            Text(\"Read Commands Guide Aloud\")\n        }\n    }\n}\n\n@Composable\nprivate fun SectionCard(\n    title: String,\n    content: @Composable ColumnScope.() -> Unit\n) {\n    Card(\n        colors = CardDefaults.cardColors(containerColor = SurfaceCard),\n        border = BorderStroke(1.dp, BorderHairline),\n        shape = RoundedCornerShape(22.dp),\n        modifier = Modifier.fillMaxWidth()\n    ) {\n        Column(\n            modifier = Modifier.padding(18.dp),\n            verticalArrangement = Arrangement.spacedBy(12.dp)\n        ) {\n            Text(\n                text = title,\n                fontSize = 16.sp,\n                fontWeight = FontWeight.SemiBold,\n                color = Color.White\n            )\n            content()\n        }\n    }\n}\n\n@Composable\nprivate fun PermissionRow(\n    title: String,\n    detail: String,\n    granted: Boolean,\n    buttonText: String,\n    largeMode: Boolean,\n    onClick: () -> Unit\n) {\n    HorizontalDivider(color = BorderHairline)\n    Row(\n        modifier = Modifier.fillMaxWidth(),\n        horizontalArrangement = Arrangement.SpaceBetween,\n        verticalAlignment = Alignment.CenterVertically\n    ) {\n        Column(\n            modifier = Modifier\n                .weight(1f)\n                .padding(end = 10.dp),\n            verticalArrangement = Arrangement.spacedBy(3.dp)\n        ) {\n            Text(\n                text = title,\n                color = Color.White,\n                fontWeight = FontWeight.Medium,\n                fontSize = if (largeMode) 15.sp else 14.sp\n            )\n            Text(\n                text = if (granted) \"Ready · $detail\" else \"Action needed · $detail\",\n                color = if (granted) StatusGreen else StatusAmber,\n                fontSize = if (largeMode) 13.sp else 12.sp\n            )\n        }\n        Button(\n            onClick = onClick,\n            colors = ButtonDefaults.buttonColors(\n                containerColor = if (granted) Color(0xFF15263B) else AccentBlue\n            ),\n            shape = RoundedCornerShape(12.dp),\n            modifier = Modifier.heightIn(min = 44.dp)\n        ) {\n            Text(buttonText, maxLines = 1, fontSize = 12.sp)\n        }\n    }\n}\n"
   },
   {
-    path: 'app/src/main/java/com/hidayatai/assistant/voice/OwnerVoiceVerifier.kt',
-    category: 'Voice & Security',
-    summary: 'Encrypted local voiceprint storage + cosine similarity speaker verification + BiometricPrompt / PIN fallback for sensitive commands.',
-    content: `package com.hidayatai.assistant.voice
-
-import android.content.Context
-import androidx.biometric.BiometricManager
-import androidx.biometric.BiometricPrompt
-import androidx.core.content.ContextCompat
-import androidx.fragment.app.FragmentActivity
-import androidx.security.crypto.EncryptedSharedPreferences
-import androidx.security.crypto.MasterKey
-import kotlin.math.sqrt
-
-enum class VerificationOutcome { MATCHED, UNCERTAIN, MISMATCH, NOT_ENROLLED }
-
-data class VerificationResult(
-    val outcome: VerificationOutcome,
-    val similarity: Float,
-    val requiresAdditionalAuth: Boolean
-)
-
-/**
- * Stores owner voice embedding vectors locally using AES-256 EncryptedSharedPreferences.
- * Sensitive actions MUST invoke promptOwnerAuthentication(). Never bypasses Android lock screen.
- */
-class OwnerVoiceVerifier(context: Context) {
-
-    private val prefs = EncryptedSharedPreferences.create(
-        context,
-        "hidayat_owner_voice_templates",
-        MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
-        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-    )
-
-    fun saveEnrolledSample(slotIndex: Int, normalizedEmbedding: FloatArray) {
-        val serialized = normalizedEmbedding.joinToString(",")
-        prefs.edit().putString("sample_$slotIndex", serialized).apply()
-    }
-
-    fun clearAllTemplates() {
-        prefs.edit().clear().apply()
-    }
-
-    fun getEnrolledSamples(): List<FloatArray> {
-        return (0 until 3).mapNotNull { idx ->
-            prefs.getString("sample_$idx", null)
-                ?.split(",")
-                ?.mapNotNull { it.toFloatOrNull() }
-                ?.toFloatArray()
-        }
-    }
-
-    fun verify(liveEmbedding: FloatArray): VerificationResult {
-        val templates = getEnrolledSamples()
-        if (templates.isEmpty()) {
-            return VerificationResult(VerificationOutcome.NOT_ENROLLED, 0f, true)
-        }
-        val dim = liveEmbedding.size
-        val centroid = FloatArray(dim)
-        templates.forEach { sample ->
-            for (i in 0 until minOf(dim, sample.size)) centroid[i] += sample[i]
-        }
-        val norm = sqrt(centroid.fold(0f) { acc, v -> acc + v * v }).coerceAtLeast(1e-6f)
-        for (i in centroid.indices) centroid[i] /= norm
-
-        var dot = 0f
-        for (i in 0 until dim) dot += liveEmbedding[i] * centroid[i]
-
-        return when {
-            dot >= 0.86f -> VerificationResult(VerificationOutcome.MATCHED, dot, false)
-            dot >= 0.72f -> VerificationResult(VerificationOutcome.UNCERTAIN, dot, true)
-            else -> VerificationResult(VerificationOutcome.MISMATCH, dot, true)
-        }
-    }
-
-    fun promptOwnerAuthentication(
-        activity: FragmentActivity,
-        title: String,
-        subtitle: String,
-        onAuthorized: () -> Unit,
-        onDenied: (String) -> Unit
-    ) {
-        val executor = ContextCompat.getMainExecutor(activity)
-        val prompt = BiometricPrompt(
-            activity,
-            executor,
-            object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    onAuthorized()
-                }
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    onDenied(errString.toString())
-                }
-            }
-        )
-        val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(title)
-            .setSubtitle(subtitle)
-            .setAllowedAuthenticators(
-                BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            )
-            .build()
-        prompt.authenticate(info)
-    }
-}
-`,
+    "path": "android/app/src/main/java/com/hidayatai/assistant/data/HidayatPrefs.kt",
+    "category": "Setup & Docs",
+    "summary": "Persistent strict single-language (Urdu/Pashto/English), natural TTS speed/pitch, dim Orb brightness, and blind large mode settings.",
+    "content": "package com.hidayatai.assistant.data\n\nimport android.content.Context\n\nenum class AssistantLanguage(\n    val code: String,\n    val displayName: String,\n    val nativeLabel: String,\n    val localeTag: String,\n    val greeting: String\n) {\n    URDU(\n        code = \"ur\",\n        displayName = \"Urdu\",\n        nativeLabel = \"اردو\",\n        localeTag = \"ur-PK\",\n        greeting = \"ہیلو، میں ہدایت ہوں۔ بتائیے میں آپ کی کیا مدد کروں؟\"\n    ),\n    PASHTO(\n        code = \"ps\",\n        displayName = \"Pashto\",\n        nativeLabel = \"پښتو\",\n        localeTag = \"ps-AF\",\n        greeting = \"سلام، زه هدایت یم. راته ووایه ستاسو څه مرسته وکړم؟\"\n    ),\n    ENGLISH(\n        code = \"en\",\n        displayName = \"English\",\n        nativeLabel = \"English\",\n        localeTag = \"en-US\",\n        greeting = \"Hey, I am Hidayat. Tell me how I can help you?\"\n    );\n\n    companion object {\n        fun fromCode(code: String?): AssistantLanguage =\n            entries.firstOrNull { it.code == code } ?: URDU\n    }\n}\n\n/**\n * Persistent local preferences for Hidayat AI.\n * Strictly enforces the single language chosen during setup (changeable anytime in Settings).\n */\nclass HidayatPrefs(context: Context) {\n    private val prefs = context.getSharedPreferences(\"hidayat_setup\", Context.MODE_PRIVATE)\n\n    var selectedLanguage: AssistantLanguage\n        get() = AssistantLanguage.fromCode(prefs.getString(\"selected_language\", \"ur\"))\n        set(value) = prefs.edit().putString(\"selected_language\", value.code).apply()\n\n    var speechRate: Float\n        get() = prefs.getFloat(\"speech_rate\", 0.96f)\n        set(value) = prefs.edit().putFloat(\"speech_rate\", value.coerceIn(0.65f, 1.45f)).apply()\n\n    var voicePitch: Float\n        get() = prefs.getFloat(\"voice_pitch\", 1.0f)\n        set(value) = prefs.edit().putFloat(\"voice_pitch\", value.coerceIn(0.8f, 1.2f)).apply()\n\n    /** Standby dimness behind original icons (0.25f = very dim battery saver, 0.85f = bright). */\n    var orbIdleBrightness: Float\n        get() = prefs.getFloat(\"orb_idle_brightness\", 0.38f)\n        set(value) = prefs.edit().putFloat(\"orb_idle_brightness\", value.coerceIn(0.22f, 0.85f)).apply()\n\n    var blindLargeMode: Boolean\n        get() = prefs.getBoolean(\"blind_large_mode\", true)\n        set(value) = prefs.edit().putBoolean(\"blind_large_mode\", value).apply()\n\n    var backgroundAssistantEnabled: Boolean\n        get() = prefs.getBoolean(\"background_assistant_enabled\", false)\n        set(value) = prefs.edit().putBoolean(\"background_assistant_enabled\", value).apply()\n\n    var floatingBubbleEnabled: Boolean\n        get() = prefs.getBoolean(\"floating_bubble_enabled\", false)\n        set(value) = prefs.edit().putBoolean(\"floating_bubble_enabled\", value).apply()\n\n    var setupLanguageChosen: Boolean\n        get() = prefs.getBoolean(\"setup_language_chosen\", false)\n        set(value) = prefs.edit().putBoolean(\"setup_language_chosen\", value).apply()\n}\n"
   },
   {
-    path: 'app/src/main/java/com/hidayatai/assistant/service/VoiceActivationForegroundService.kt',
-    category: 'Voice & Security',
-    summary: 'Android 14+ microphone foreground service that stays active after closing the app UI and updates OrbStateBus behind original icons.',
-    content: `package com.hidayatai.assistant.service
-
-import android.Manifest
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.Service
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.content.pm.ServiceInfo
-import android.os.Build
-import android.os.IBinder
-import androidx.core.app.NotificationCompat
-import androidx.core.content.ContextCompat
-import com.hidayatai.assistant.wallpaper.OrbStateBus
-import com.hidayatai.assistant.wallpaper.OrbVisualMode
-
-/**
- * Foreground service enabling hands-free "Hey Hidayat" activation even after the user
- * closes the Hidayat AI app window and returns to their original home screen.
- * Updates OrbStateBus so the Live Wallpaper AI Orb behind original icons reacts live.
- */
-class VoiceActivationForegroundService : Service() {
-
-    companion object {
-        const val CHANNEL_ID = "hidayat_voice_assistant"
-        const val NOTIFICATION_ID = 1001
-        const val ACTION_START_VOICE_COMMAND = "com.hidayatai.assistant.ACTION_START_VOICE_COMMAND"
-
-        /**
-         * Invoked when the user double-presses Volume Up (KEYCODE_VOLUME_UP x2).
-         * Keeps the microphone completely silent at all other times so nearby voices never trigger actions.
-         */
-        fun triggerSingleCommandListening(context: Context) {
-            val intent = Intent(context, VoiceActivationForegroundService::class.java).apply {
-                action = ACTION_START_VOICE_COMMAND
-            }
-            ContextCompat.startForegroundService(context, intent)
-        }
-    }
-
-    override fun onCreate() {
-        super.onCreate()
-        createNotificationChannel()
-    }
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val hasMic = ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.RECORD_AUDIO
-        ) == PackageManager.PERMISSION_GRANTED
-
-        if (!hasMic) {
-            OrbStateBus.mode.value = OrbVisualMode.IDLE
-            stopSelf()
-            return START_NOT_STICKY
-        }
-
-        val isTriggeredByVolumeDoublePress = intent?.action == ACTION_START_VOICE_COMMAND
-        val statusText = if (isTriggeredByVolumeDoublePress) {
-            "Listening for owner command (Volume + ×2)..."
-        } else {
-            "Standby — Press Volume + twice to speak"
-        }
-
-        val notification = buildNotification(statusText)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-            )
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
-        }
-
-        if (isTriggeredByVolumeDoublePress) {
-            OrbStateBus.mode.value = OrbVisualMode.LISTENING
-            // Start single-shot Urdu/Pashto/English SpeechRecognizer + OwnerVoiceVerifier here,
-            // execute command via HidayatAccessibilityService, then return OrbStateBus to IDLE.
-        } else {
-            OrbStateBus.mode.value = OrbVisualMode.IDLE
-        }
-
-        return START_STICKY
-    }
-
-    override fun onDestroy() {
-        OrbStateBus.mode.value = OrbVisualMode.IDLE
-        OrbStateBus.audioAmplitude.value = 0f
-        super.onDestroy()
-    }
-
-    private fun buildNotification(statusText: String): Notification {
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Hidayat AI Voice Assistant")
-            .setContentText(statusText)
-            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setOngoing(true)
-            .setSilent(true)
-            .build()
-    }
-
-    private fun createNotificationChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Hidayat AI Listening Indicator",
-            NotificationManager.IMPORTANCE_LOW
-        )
-        getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
-    }
-
-    override fun onBind(intent: Intent?): IBinder? = null
-}
-
-class BootRecoveryReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
-            intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
-        ) {
-            val prefs = context.getSharedPreferences("hidayat_setup", Context.MODE_PRIVATE)
-            if (prefs.getBoolean("background_assistant_enabled", false)) {
-                val serviceIntent = Intent(context, VoiceActivationForegroundService::class.java)
-                ContextCompat.startForegroundService(context, serviceIntent)
-            }
-        }
-    }
-}
-`,
+    "path": "android/app/src/main/java/com/hidayatai/assistant/voice/NaturalVoiceHelper.kt",
+    "category": "Voice & Security",
+    "summary": "Selects highest-quality natural Android TTS voice and strict Urdu, Pashto, and English phrasing.",
+    "content": "package com.hidayatai.assistant.voice\n\nimport android.speech.tts.TextToSpeech\nimport android.speech.tts.Voice\nimport com.hidayatai.assistant.data.AssistantLanguage\nimport java.util.Locale\n\n/**\n * Selects the highest-quality natural-sounding Android TTS voice available on the device\n * for the strictly chosen language (Urdu, Pashto, or English) to avoid robotic speech.\n */\nobject NaturalVoiceHelper {\n\n    fun configureNaturalVoice(\n        tts: TextToSpeech,\n        language: AssistantLanguage,\n        rate: Float,\n        pitch: Float\n    ) {\n        val targetLocale = Locale.forLanguageTag(language.localeTag)\n        val fallbackLocales = when (language) {\n            AssistantLanguage.URDU -> listOf(\n                Locale.forLanguageTag(\"ur-PK\"),\n                Locale.forLanguageTag(\"ur-IN\"),\n                Locale.forLanguageTag(\"ur\")\n            )\n            AssistantLanguage.PASHTO -> listOf(\n                Locale.forLanguageTag(\"ps-AF\"),\n                Locale.forLanguageTag(\"ps-PK\"),\n                Locale.forLanguageTag(\"ps\"),\n                Locale.forLanguageTag(\"ur-PK\")\n            )\n            AssistantLanguage.ENGLISH -> listOf(\n                Locale.forLanguageTag(\"en-US\"),\n                Locale.forLanguageTag(\"en-GB\"),\n                Locale.ENGLISH\n            )\n        }\n\n        val allVoices = runCatching { tts.voices?.toList().orEmpty() }.getOrDefault(emptyList())\n        var bestVoice: Voice? = null\n\n        for (loc in fallbackLocales) {\n            val matching = allVoices.filter { v ->\n                v.locale.language.equals(loc.language, ignoreCase = true)\n            }\n            if (matching.isNotEmpty()) {\n                // Prefer exact region match + highest quality (400/500 = high/very-high neural quality)\n                bestVoice = matching.sortedWith(\n                    compareByDescending<Voice> { it.locale.country.equals(loc.country, ignoreCase = true) }\n                        .thenByDescending { it.quality }\n                        .thenBy { it.latency }\n                ).firstOrNull()\n                if (bestVoice != null) break\n            }\n        }\n\n        if (bestVoice != null) {\n            tts.voice = bestVoice\n        } else {\n            tts.language = targetLocale\n        }\n\n        tts.setSpeechRate(rate.coerceIn(0.65f, 1.45f))\n        tts.setPitch(pitch.coerceIn(0.8f, 1.2f))\n    }\n\n    fun phrase(language: AssistantLanguage, key: String, arg: String = \"\"): String {\n        return when (language) {\n            AssistantLanguage.URDU -> when (key) {\n                \"greeting\" -> language.greeting\n                \"opening\" -> \"$arg کھول رہا ہوں۔\"\n                \"not_installed\" -> \"$arg آپ کے موبائل میں انسٹال نہیں ہے۔\"\n                \"vol_down\" -> \"آواز کم کر دی ہے۔\"\n                \"vol_up\" -> \"آواز بڑھا دی ہے۔\"\n                \"muted\" -> \"آواز بند کر دی ہے۔\"\n                \"back\" -> \"پیچھے جا رہا ہوں۔\"\n                \"home\" -> \"ہوم اسکرین پر آ گیا ہوں۔\"\n                \"recents\" -> \"حالیہ ایپس دکھا رہا ہوں۔\"\n                \"notifications\" -> \"نوٹیفکیشن پینل کھول رہا ہوں۔\"\n                \"scroll_down\" -> \"نیچے اسکرول کر رہا ہوں۔\"\n                \"scroll_up\" -> \"اوپر اسکرول کر رہا ہوں۔\"\n                \"clicked\" -> \"$arg پر کلک کر دیا ہے۔\"\n                \"not_found\" -> \"$arg اسکرین پر نہیں ملا۔\"\n                \"typed\" -> \"لکھ دیا گیا ہے۔\"\n                \"screen_empty\" -> \"اسکرین پر پڑھنے کے لیے کوئی متن نہیں ملا۔\"\n                \"no_speech\" -> \"کوئی آواز سنائی نہیں دی۔ دوبارہ درمیان میں دو دفعہ ٹچ کریں۔\"\n                \"camera_opening\" -> \"کیمرہ ریڈر کھول رہا ہوں، فون کو متن کے سامنے رکھیں۔\"\n                \"unrecognized\" -> \"معاف کیجیے، آپ کی بات سمجھ نہیں آئی: $arg\"\n                else -> arg\n            }\n            AssistantLanguage.PASHTO -> when (key) {\n                \"greeting\" -> language.greeting\n                \"opening\" -> \"$arg خلاصوم.\"\n                \"not_installed\" -> \"$arg ستاسو په موبایل کې نشته.\"\n                \"vol_down\" -> \"غږ مې کم کړ.\"\n                \"vol_up\" -> \"غږ مې زیات کړ.\"\n                \"muted\" -> \"غږ مې بند کړ.\"\n                \"back\" -> \"شاته ځم.\"\n                \"home\" -> \"اصلي سکرین ته راغلم.\"\n                \"recents\" -> \"وروستي ایپونه ښیم.\"\n                \"notifications\" -> \"خبرتیاوې خلاصوم.\"\n                \"scroll_down\" -> \"لاندې ځم.\"\n                \"scroll_up\" -> \"پورته ځم.\"\n                \"clicked\" -> \"په $arg کلیک وشو.\"\n                \"not_found\" -> \"$arg په سکرین ونه موندل شو.\"\n                \"typed\" -> \"متن ولیکل شو.\"\n                \"screen_empty\" -> \"په سکرین د لوستلو لپاره متن ونه موندل شو.\"\n                \"no_speech\" -> \"غږ وانه ورېدل شو. بیا د سکرین په منځ کې دوه ځله ټچ وکړئ.\"\n                \"camera_opening\" -> \"کیمره خلاصوم، موبایل د متن مخې ته ونیسئ.\"\n                \"unrecognized\" -> \"وبښئ، ستاسو خبره مې ونه پېژنده: $arg\"\n                else -> arg\n            }\n            AssistantLanguage.ENGLISH -> when (key) {\n                \"greeting\" -> language.greeting\n                \"opening\" -> \"Opening $arg.\"\n                \"not_installed\" -> \"$arg is not installed on this phone.\"\n                \"vol_down\" -> \"Lowering volume.\"\n                \"vol_up\" -> \"Increasing volume.\"\n                \"muted\" -> \"Volume muted.\"\n                \"back\" -> \"Going back.\"\n                \"home\" -> \"Returning to home screen.\"\n                \"recents\" -> \"Opening recent apps.\"\n                \"notifications\" -> \"Opening notifications.\"\n                \"scroll_down\" -> \"Scrolling down.\"\n                \"scroll_up\" -> \"Scrolling up.\"\n                \"clicked\" -> \"Tapped $arg.\"\n                \"not_found\" -> \"Could not find $arg on this screen.\"\n                \"typed\" -> \"Text entered.\"\n                \"screen_empty\" -> \"No readable text was found on this screen.\"\n                \"no_speech\" -> \"I did not hear a command. Double-tap the center orb to try again.\"\n                \"camera_opening\" -> \"Opening camera reader. Hold the phone steady in front of text.\"\n                \"unrecognized\" -> \"I heard $arg, but did not match a device action.\"\n                else -> arg\n            }\n        }\n    }\n}\n"
   },
   {
-    path: 'app/src/main/java/com/hidayatai/assistant/ocr/CameraOcrScreen.kt',
-    category: 'Accessibility & OCR',
-    summary: 'CameraX capture + ML Kit English OCR + RTL Urdu/Pashto translation layout with explicit real-device verification note.',
-    content: `package com.hidayatai.assistant.ocr
-
-import android.content.Context
-import android.speech.tts.TextToSpeech
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import java.util.Locale
-
-@Composable
-fun OcrResultPanel(
-    extractedText: String,
-    translatedText: String,
-    isRtlTarget: Boolean,
-    onReadAloud: (String) -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text("Recognized Text", style = MaterialTheme.typography.titleSmall)
-        Text(extractedText.ifBlank { "Capture a sharp, well-lit image to recognize text." })
-
-        HorizontalDivider()
-
-        Text("Translation", style = MaterialTheme.typography.titleSmall)
-        CompositionLocalProvider(
-            LocalLayoutDirection provides if (isRtlTarget) LayoutDirection.Rtl else LayoutDirection.Ltr
-        ) {
-            Text(
-                text = translatedText.ifBlank { "Translated Urdu, Pashto, or English output will appear here." },
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        Button(
-            onClick = { onReadAloud(translatedText) },
-            enabled = translatedText.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        ) {
-            Text("Read Translated Text Aloud")
-        }
-    }
-}
-
-fun recognizeEnglishImage(
-    image: InputImage,
-    onSuccess: (String) -> Unit,
-    onError: (Exception) -> Unit
-) {
-    val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-    recognizer.process(image)
-        .addOnSuccessListener { visionText -> onSuccess(visionText.text) }
-        .addOnFailureListener { e -> onError(e) }
-}
-
-fun createMultilingualTts(context: Context, localeTag: String, rate: Float): TextToSpeech {
-    lateinit var tts: TextToSpeech
-    tts = TextToSpeech(context) { status ->
-        if (status == TextToSpeech.SUCCESS) {
-            tts.language = Locale.forLanguageTag(localeTag)
-            tts.setSpeechRate(rate.coerceIn(0.6f, 1.8f))
-        }
-    }
-    return tts
-}
-`,
+    "path": "android/app/src/main/java/com/hidayatai/assistant/wallpaper/HidayatOrbWallpaperService.kt",
+    "category": "Live Wallpaper & Orb",
+    "summary": "Battery-saving dimmed Live Wallpaper Orb behind original icons with Center-Orb Double-Tap wake & haptic pulse.",
+    "content": "package com.hidayatai.assistant.wallpaper\n\nimport android.content.Context\nimport android.graphics.*\nimport android.os.Build\nimport android.os.Handler\nimport android.os.Looper\nimport android.os.VibrationEffect\nimport android.os.Vibrator\nimport android.os.VibratorManager\nimport android.service.wallpaper.WallpaperService\nimport android.view.GestureDetector\nimport android.view.MotionEvent\nimport android.view.SurfaceHolder\nimport com.hidayatai.assistant.data.HidayatPrefs\nimport com.hidayatai.assistant.service.VoiceActivationForegroundService\nimport kotlinx.coroutines.flow.MutableStateFlow\nimport kotlin.math.cos\nimport kotlin.math.hypot\nimport kotlin.math.min\nimport kotlin.math.sin\n\nenum class OrbVisualMode { IDLE, LISTENING, PROCESSING, SPEAKING }\n\nobject OrbStateBus {\n    val mode = MutableStateFlow(OrbVisualMode.IDLE)\n    val audioAmplitude = MutableStateFlow(0f)\n}\n\n/**\n * Renders the Permanent Approved Hidayat AI Orb on the Android System Wallpaper layer—\n * visually BEHIND the phone's ORIGINAL unlocked home-screen icons (no custom launcher).\n *\n * - Dim & battery-saving (~18 FPS) in silent standby; pauses completely when screen is off or app is open.\n * - Detects a quick DOUBLE-TAP on the center Orb via GestureDetector, gives haptic feedback for blind users,\n *   brightens smoothly, and wakes Hidayat AI to speak its greeting and listen for a command.\n */\nclass HidayatOrbWallpaperService : WallpaperService() {\n\n    override fun onCreateEngine(): Engine = HidayatOrbEngine()\n\n    inner class HidayatOrbEngine : Engine() {\n        private val handler = Handler(Looper.getMainLooper())\n        private val prefs by lazy { HidayatPrefs(this@HidayatOrbWallpaperService) }\n        private var visible = false\n        private var phase = 0f\n        private var currentBrightness = 0.38f\n        private var surfaceW = 0f\n        private var surfaceH = 0f\n\n        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)\n        private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {\n            style = Paint.Style.STROKE\n            strokeCap = Paint.Cap.ROUND\n        }\n\n        private val gestureDetector = GestureDetector(\n            this@HidayatOrbWallpaperService,\n            object : GestureDetector.SimpleOnGestureListener() {\n                override fun onDoubleTap(e: MotionEvent): Boolean {\n                    if (isWithinCenterOrbZone(e.x, e.y)) {\n                        performGentleHapticPulse()\n                        OrbStateBus.mode.value = OrbVisualMode.SPEAKING\n                        VoiceActivationForegroundService.triggerDoubleTapSession(\n                            this@HidayatOrbWallpaperService\n                        )\n                        return true\n                    }\n                    return false\n                }\n            }\n        )\n\n        private val drawRunnable = object : Runnable {\n            override fun run() {\n                if (!visible) return\n                drawFrame()\n                // Battery saver: ~18 FPS when dimmed idle; 50–60 FPS when active\n                val delayMs = if (OrbStateBus.mode.value == OrbVisualMode.IDLE) 55L else 18L\n                handler.postDelayed(this, delayMs)\n            }\n        }\n\n        override fun onCreate(surfaceHolder: SurfaceHolder?) {\n            super.onCreate(surfaceHolder)\n            setTouchEventsEnabled(true)\n        }\n\n        override fun onTouchEvent(event: MotionEvent?) {\n            if (event != null) {\n                gestureDetector.onTouchEvent(event)\n            }\n            super.onTouchEvent(event)\n        }\n\n        override fun onSurfaceChanged(holder: SurfaceHolder?, format: Int, width: Int, height: Int) {\n            super.onSurfaceChanged(holder, format, width, height)\n            surfaceW = width.toFloat()\n            surfaceH = height.toFloat()\n        }\n\n        override fun onVisibilityChanged(isVisible: Boolean) {\n            visible = isVisible\n            handler.removeCallbacks(drawRunnable)\n            if (visible) {\n                handler.post(drawRunnable)\n            }\n        }\n\n        override fun onSurfaceDestroyed(holder: SurfaceHolder) {\n            visible = false\n            handler.removeCallbacks(drawRunnable)\n            super.onSurfaceDestroyed(holder)\n        }\n\n        private fun isWithinCenterOrbZone(x: Float, y: Float): Boolean {\n            if (surfaceW <= 0f || surfaceH <= 0f) return true\n            val cx = surfaceW / 2f\n            val cy = surfaceH * 0.46f\n            // Generous center target (~46% of smaller screen dimension) so blind users can hit it effortlessly\n            val hitRadius = min(surfaceW, surfaceH) * 0.46f\n            return hypot(x - cx, y - cy) <= hitRadius\n        }\n\n        @Suppress(\"DEPRECATION\")\n        private fun performGentleHapticPulse() {\n            runCatching {\n                val effect = VibrationEffect.createOneShot(45L, VibrationEffect.DEFAULT_AMPLITUDE)\n                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {\n                    val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager\n                    vm?.defaultVibrator?.vibrate(effect)\n                } else {\n                    val v = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator\n                    v?.vibrate(effect)\n                }\n            }\n        }\n\n        private fun drawFrame() {\n            val holder = surfaceHolder ?: return\n            var canvas: Canvas? = null\n            try {\n                canvas = holder.lockCanvas() ?: return\n                val w = canvas.width.toFloat()\n                val h = canvas.height.toFloat()\n                surfaceW = w\n                surfaceH = h\n                val cx = w / 2f\n                val cy = h * 0.46f\n\n                val mode = OrbStateBus.mode.value\n                val amp = OrbStateBus.audioAmplitude.value.coerceIn(0f, 1f)\n                val targetBrightness = if (mode == OrbVisualMode.IDLE) {\n                    prefs.orbIdleBrightness\n                } else {\n                    1.0f\n                }\n                currentBrightness += (targetBrightness - currentBrightness) * 0.14f\n\n                val speed = when (mode) {\n                    OrbVisualMode.LISTENING -> 0.055f\n                    OrbVisualMode.PROCESSING -> 0.072f\n                    OrbVisualMode.SPEAKING -> 0.048f\n                    OrbVisualMode.IDLE -> 0.018f\n                }\n                phase += speed\n\n                val breathe = 1f + sin(phase) * 0.028f + amp * 0.12f\n                val baseRadius = min(w, h) * 0.30f * breathe\n\n                fun scaledAlpha(baseAlpha: Int): Int =\n                    (baseAlpha * currentBrightness).toInt().coerceIn(8, 255)\n\n                // Deep obsidian dark canvas keeping phone icons crisp & OLED battery usage minimal\n                canvas.drawColor(Color.parseColor(\"#05070E\"))\n\n                // 1. Dimmed / active deep-blue & purple ambient energy halo\n                paint.shader = RadialGradient(\n                    cx, cy, baseRadius * 1.62f,\n                    intArrayOf(\n                        Color.argb(scaledAlpha(78), 37, 99, 235),\n                        Color.argb(scaledAlpha(48), 109, 40, 217),\n                        Color.TRANSPARENT\n                    ),\n                    floatArrayOf(0.25f, 0.62f, 1f),\n                    Shader.TileMode.CLAMP\n                )\n                canvas.drawCircle(cx, cy, baseRadius * 1.62f, paint)\n\n                // 2. Transparent dark obsidian orb core\n                paint.shader = RadialGradient(\n                    cx - baseRadius * 0.22f,\n                    cy - baseRadius * 0.22f,\n                    baseRadius,\n                    intArrayOf(\n                        Color.argb(scaledAlpha(105), 29, 78, 216),\n                        Color.argb(scaledAlpha(195), 15, 23, 52),\n                        Color.argb(scaledAlpha(120), 88, 28, 135)\n                    ),\n                    floatArrayOf(0f, 0.55f, 1f),\n                    Shader.TileMode.CLAMP\n                )\n                canvas.drawCircle(cx, cy, baseRadius, paint)\n\n                // 3. Rotating internal energy plume\n                val px = cx + cos(phase * 0.9f) * baseRadius * 0.28f\n                val py = cy + sin(phase * 0.9f) * baseRadius * 0.28f\n                paint.shader = RadialGradient(\n                    px, py, baseRadius * 0.72f,\n                    intArrayOf(Color.argb(scaledAlpha(130), 139, 92, 246), Color.TRANSPARENT),\n                    null,\n                    Shader.TileMode.CLAMP\n                )\n                canvas.drawCircle(cx, cy, baseRadius * 0.94f, paint)\n                paint.shader = null\n\n                // 4. Luminous blue-to-purple outer neon rim & rotating orbital arcs\n                val rimRect = RectF(\n                    cx - baseRadius, cy - baseRadius,\n                    cx + baseRadius, cy + baseRadius\n                )\n                strokePaint.strokeWidth = 5f\n                strokePaint.alpha = scaledAlpha(235)\n                strokePaint.shader = SweepGradient(\n                    cx, cy,\n                    intArrayOf(\n                        Color.parseColor(\"#60A5FA\"),\n                        Color.parseColor(\"#8B5CF6\"),\n                        Color.parseColor(\"#2563EB\"),\n                        Color.parseColor(\"#60A5FA\")\n                    ),\n                    null\n                )\n                canvas.save()\n                canvas.rotate(Math.toDegrees(phase.toDouble()).toFloat(), cx, cy)\n                canvas.drawArc(rimRect, 0f, 360f, false, strokePaint)\n\n                val orbitRect = RectF(\n                    cx - baseRadius * 1.09f, cy - baseRadius * 1.09f,\n                    cx + baseRadius * 1.09f, cy + baseRadius * 1.09f\n                )\n                strokePaint.strokeWidth = 4f\n                canvas.drawArc(orbitRect, -25f, 110f, false, strokePaint)\n                canvas.drawArc(orbitRect, 155f, 100f, false, strokePaint)\n                canvas.restore()\n            } finally {\n                if (canvas != null) {\n                    holder.unlockCanvasAndPost(canvas)\n                }\n            }\n        }\n    }\n}\n"
   },
   {
-    path: 'README.md',
-    category: 'Setup & Docs',
-    summary: 'Original Home Screen Live Wallpaper workflow, APK compilation steps, ZIP export, and honest Android OS limits.',
-    content: `# Hidayat AI — Original Home-Screen AI Orb + Android Voice Control (Kotlin + Jetpack Compose)
-
-Package Name: \`com.hidayatai.assistant\`
-
-## How the "Original Phone Icons + AI Orb Behind Them + Volume + ×2" Workflow Works
-No custom launcher is used—your phone stays 100% original:
-1. Install Hidayat AI and open it **once**.
-2. Complete Voice Enrollment and grant Microphone + Accessibility Service.
-3. Tap **Apply AI Orb Behind Original Icons** (tap **Set Wallpaper -> Home & Lock Screen** once).
-4. **Close the Hidayat AI app.** Your phone keeps its exact **original home screen and original app icons** with the animated deep-blue/purple AI Orb glowing behind them.
-5. **Double-press Volume Up (\`Volume +\` twice quickly)** anytime on your phone—the Orb wakes up, listens ONLY then (never reacting randomly to nearby voices), and directly executes your spoken command.
-
-## Honest Android Security Rules
-- Android does not permit any app to silently set a live wallpaper or enable AccessibilityService during installation without user confirmation.
-- Uninstalling the app removes its wallpaper and services; simply closing/minimizing the app window keeps the Live Wallpaper and Foreground Voice Service active.
-- Android requires a visible notification when microphone listening is active (zero hidden recording).
-
-## APK Build Instructions (Android Studio / Local Machine)
-1. Extract the exported ZIP and open in **Android Studio Ladybug or newer** (JDK 17, Android SDK 35).
-2. Sync Gradle and connect a physical Android phone with USB Debugging enabled.
-3. Build debug APK:
-   \`\`\`bash
-   ./gradlew assembleDebug
-   \`\`\`
-   Output: \`app/build/outputs/apk/debug/app-debug.apk\`
-`,
+    "path": "android/app/src/main/java/com/hidayatai/assistant/service/VoiceActivationForegroundService.kt",
+    "category": "Voice & Security",
+    "summary": "Silent-standby foreground service waking ONLY on double-tap: speaks natural greeting -> listens -> executes permitted mobile actions.",
+    "content": "package com.hidayatai.assistant.service\n\nimport android.Manifest\nimport android.app.Notification\nimport android.app.NotificationChannel\nimport android.app.NotificationManager\nimport android.app.Service\nimport android.content.BroadcastReceiver\nimport android.content.Context\nimport android.content.Intent\nimport android.content.pm.PackageManager\nimport android.content.pm.ServiceInfo\nimport android.media.AudioManager\nimport android.os.Build\nimport android.os.Bundle\nimport android.os.Handler\nimport android.os.IBinder\nimport android.os.Looper\nimport android.provider.Settings\nimport android.speech.RecognitionListener\nimport android.speech.RecognizerIntent\nimport android.speech.SpeechRecognizer\nimport android.speech.tts.TextToSpeech\nimport android.speech.tts.UtteranceProgressListener\nimport androidx.core.app.NotificationCompat\nimport androidx.core.content.ContextCompat\nimport com.hidayatai.assistant.accessibility.HidayatAccessibilityService\nimport com.hidayatai.assistant.data.HidayatPrefs\nimport com.hidayatai.assistant.ocr.CameraVisionActivity\nimport com.hidayatai.assistant.voice.NaturalVoiceHelper\nimport com.hidayatai.assistant.wallpaper.OrbStateBus\nimport com.hidayatai.assistant.wallpaper.OrbVisualMode\nimport java.util.Locale\n\n/**\n * Silent-Standby Foreground Voice Service.\n * NEVER responds to ambient noise or random voices.\n * Activates ONLY when the user double-taps the center AI Orb behind original icons (or optional bubble):\n * 1. Speaks the natural greeting strictly in the user's chosen language (\"Hey, main Hidayat hoon...\").\n * 2. Immediately listens for the user's command in that exact language.\n * 3. Executes the permitted Android mobile action directly and returns to silent dimmed standby.\n */\nclass VoiceActivationForegroundService : Service() {\n\n    private val mainHandler = Handler(Looper.getMainLooper())\n    private val prefs by lazy { HidayatPrefs(this) }\n    private var speechRecognizer: SpeechRecognizer? = null\n    private var tts: TextToSpeech? = null\n    private var ttsReady = false\n    private var pendingGreetingSession = false\n\n    companion object {\n        const val CHANNEL_ID = \"hidayat_voice_assistant\"\n        const val NOTIFICATION_ID = 1001\n        const val ACTION_DOUBLE_TAP_WAKE = \"com.hidayatai.assistant.ACTION_DOUBLE_TAP_WAKE\"\n        private const val UTTERANCE_GREETING = \"hidayat_greeting_done\"\n        private const val UTTERANCE_REPLY = \"hidayat_reply_done\"\n\n        fun triggerDoubleTapSession(context: Context) {\n            val intent = Intent(context, VoiceActivationForegroundService::class.java).apply {\n                action = ACTION_DOUBLE_TAP_WAKE\n            }\n            ContextCompat.startForegroundService(context, intent)\n        }\n    }\n\n    override fun onCreate() {\n        super.onCreate()\n        createNotificationChannel()\n        tts = TextToSpeech(this) { status ->\n            ttsReady = status == TextToSpeech.SUCCESS\n            if (ttsReady) {\n                applyStrictVoiceConfig()\n                tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {\n                    override fun onStart(utteranceId: String?) {\n                        OrbStateBus.mode.value = OrbVisualMode.SPEAKING\n                    }\n\n                    override fun onDone(utteranceId: String?) {\n                        if (utteranceId == UTTERANCE_GREETING) {\n                            mainHandler.post { startSingleVoiceCapture() }\n                        } else {\n                            OrbStateBus.mode.value = OrbVisualMode.IDLE\n                        }\n                    }\n\n                    @Deprecated(\"Deprecated in Java\")\n                    override fun onError(utteranceId: String?) {\n                        if (utteranceId == UTTERANCE_GREETING) {\n                            mainHandler.post { startSingleVoiceCapture() }\n                        } else {\n                            OrbStateBus.mode.value = OrbVisualMode.IDLE\n                        }\n                    }\n                })\n                if (pendingGreetingSession) {\n                    pendingGreetingSession = false\n                    mainHandler.post { speakGreetingThenListen() }\n                }\n            }\n        }\n    }\n\n    private fun applyStrictVoiceConfig() {\n        val engine = tts ?: return\n        NaturalVoiceHelper.configureNaturalVoice(\n            tts = engine,\n            language = prefs.selectedLanguage,\n            rate = prefs.speechRate,\n            pitch = prefs.voicePitch\n        )\n    }\n\n    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {\n        val hasMic = ContextCompat.checkSelfPermission(\n            this,\n            Manifest.permission.RECORD_AUDIO\n        ) == PackageManager.PERMISSION_GRANTED\n\n        if (!hasMic) {\n            OrbStateBus.mode.value = OrbVisualMode.IDLE\n            stopSelf()\n            return START_NOT_STICKY\n        }\n\n        val triggeredByDoubleTap = intent?.action == ACTION_DOUBLE_TAP_WAKE\n        val statusText = if (triggeredByDoubleTap) {\n            \"Active — Listening after Center Orb double-tap\"\n        } else {\n            \"Silent Standby — Double-tap center AI Orb to speak\"\n        }\n\n        val notification = buildNotification(statusText)\n        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {\n            startForeground(\n                NOTIFICATION_ID,\n                notification,\n                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE\n            )\n        } else {\n            startForeground(NOTIFICATION_ID, notification)\n        }\n\n        if (triggeredByDoubleTap) {\n            mainHandler.post { speakGreetingThenListen() }\n        } else {\n            OrbStateBus.mode.value = OrbVisualMode.IDLE\n        }\n\n        return START_STICKY\n    }\n\n    private fun speakGreetingThenListen() {\n        speechRecognizer?.cancel()\n        if (!ttsReady || tts == null) {\n            pendingGreetingSession = true\n            return\n        }\n        applyStrictVoiceConfig()\n        val greeting = NaturalVoiceHelper.phrase(prefs.selectedLanguage, \"greeting\")\n        OrbStateBus.mode.value = OrbVisualMode.SPEAKING\n        tts?.speak(greeting, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_GREETING)\n    }\n\n    private fun startSingleVoiceCapture() {\n        if (!SpeechRecognizer.isRecognitionAvailable(this)) {\n            OrbStateBus.mode.value = OrbVisualMode.IDLE\n            return\n        }\n\n        val lang = prefs.selectedLanguage\n        speechRecognizer?.destroy()\n        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {\n            setRecognitionListener(object : RecognitionListener {\n                override fun onReadyForSpeech(params: Bundle?) {\n                    OrbStateBus.mode.value = OrbVisualMode.LISTENING\n                }\n\n                override fun onBeginningOfSpeech() {}\n\n                override fun onRmsChanged(rmsdB: Float) {\n                    val normalized = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f)\n                    OrbStateBus.audioAmplitude.value = normalized\n                }\n\n                override fun onBufferReceived(buffer: ByteArray?) {}\n\n                override fun onEndOfSpeech() {\n                    OrbStateBus.audioAmplitude.value = 0f\n                    OrbStateBus.mode.value = OrbVisualMode.PROCESSING\n                }\n\n                override fun onError(error: Int) {\n                    OrbStateBus.audioAmplitude.value = 0f\n                    OrbStateBus.mode.value = OrbVisualMode.IDLE\n                    if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {\n                        speakReply(NaturalVoiceHelper.phrase(lang, \"no_speech\"))\n                    }\n                }\n\n                override fun onResults(results: Bundle?) {\n                    OrbStateBus.audioAmplitude.value = 0f\n                    val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)\n                    val spoken = matches?.firstOrNull()?.trim().orEmpty()\n                    if (spoken.isNotEmpty()) {\n                        executeSpokenCommand(spoken)\n                    } else {\n                        OrbStateBus.mode.value = OrbVisualMode.IDLE\n                    }\n                }\n\n                override fun onPartialResults(partialResults: Bundle?) {}\n                override fun onEvent(eventType: Int, params: Bundle?) {}\n            })\n        }\n\n        val recIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {\n            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)\n            putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang.localeTag)\n            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang.localeTag)\n            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)\n        }\n        speechRecognizer?.startListening(recIntent)\n    }\n\n    private fun executeSpokenCommand(rawCommand: String) {\n        val lang = prefs.selectedLanguage\n        val lower = rawCommand.lowercase(Locale.ROOT)\n        val a11y = HidayatAccessibilityService.instance\n        val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager\n\n        when {\n            // Camera Vision & Text Reading for Blind Users\n            lower.contains(\"camera\") || lower.contains(\"parh\") || lower.contains(\"samne\") ||\n                rawCommand.contains(\"کیمرہ\") || rawCommand.contains(\"کیمره\") ||\n                rawCommand.contains(\"پڑھ\") || rawCommand.contains(\"ولوله\") -> {\n                val camIntent = Intent(this, CameraVisionActivity::class.java).apply {\n                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)\n                    putExtra(CameraVisionActivity.EXTRA_AUTO_SCAN, true)\n                }\n                startActivity(camIntent)\n                speakReply(NaturalVoiceHelper.phrase(lang, \"camera_opening\"))\n            }\n\n            // Read Screen Aloud\n            lower.contains(\"screen\") || lower.contains(\"kya likha\") || lower.contains(\"read\") ||\n                rawCommand.contains(\"اسکرین\") || rawCommand.contains(\"سکرین\") -> {\n                val items = a11y?.readAccessibleScreenSummary(25).orEmpty()\n                if (items.isEmpty()) {\n                    speakReply(NaturalVoiceHelper.phrase(lang, \"screen_empty\"))\n                } else {\n                    speakReply(items.joinToString(\". \"))\n                }\n            }\n\n            // Click button by label (e.g. \"click send\", \"send dabao\", \"کلک\")\n            lower.startsWith(\"click \") || lower.startsWith(\"tap \") || lower.contains(\"dabao\") -> {\n                val target = rawCommand\n                    .replace(Regex(\"(?i)(click|tap|par|dabao|karo)\"), \"\")\n                    .trim()\n                val ok = a11y?.clickElementByLabel(target) == true\n                speakReply(\n                    NaturalVoiceHelper.phrase(lang, if (ok) \"clicked\" else \"not_found\", target)\n                )\n            }\n\n            // Type text into active input field (e.g. \"type hello\", \"likho salam\")\n            lower.startsWith(\"type \") || lower.startsWith(\"likho \") || rawCommand.startsWith(\"لکھو \") -> {\n                val content = rawCommand\n                    .replaceFirst(Regex(\"(?i)^(type|likho|لکھو)\\\\s+\"), \"\")\n                    .trim()\n                if (content.isNotEmpty() && a11y?.typeTextInFocusedField(content) == true) {\n                    speakReply(NaturalVoiceHelper.phrase(lang, \"typed\"))\n                } else {\n                    speakReply(NaturalVoiceHelper.phrase(lang, \"not_found\", content))\n                }\n            }\n\n            // Popular Apps\n            lower.contains(\"youtube\") || rawCommand.contains(\"یوٹیوب\") || rawCommand.contains(\"یوټیوب\") -> {\n                launchPackage(\"com.google.android.youtube\", \"YouTube\")\n            }\n            lower.contains(\"whatsapp\") || rawCommand.contains(\"واٹس ایپ\") || rawCommand.contains(\"واټس اپ\") -> {\n                launchPackage(\"com.whatsapp\", \"WhatsApp\")\n            }\n            lower.contains(\"phone\") || lower.contains(\"call\") || lower.contains(\"dial\") || rawCommand.contains(\"فون\") -> {\n                startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))\n                speakReply(NaturalVoiceHelper.phrase(lang, \"opening\", \"Phone\"))\n            }\n            lower.contains(\"settings\") || rawCommand.contains(\"ترتیبات\") -> {\n                startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))\n                speakReply(NaturalVoiceHelper.phrase(lang, \"opening\", \"Settings\"))\n            }\n\n            // Volume Control\n            lower.contains(\"volume kam\") || lower.contains(\"volume down\") || lower.contains(\"awaz kam\") ||\n                rawCommand.contains(\"آواز کم\") || rawCommand.contains(\"غږ کم\") -> {\n                audio?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)\n                speakReply(NaturalVoiceHelper.phrase(lang, \"vol_down\"))\n            }\n            lower.contains(\"volume zyada\") || lower.contains(\"volume up\") || lower.contains(\"awaz barhao\") ||\n                rawCommand.contains(\"آواز زیادہ\") || rawCommand.contains(\"غږ زیات\") -> {\n                audio?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)\n                speakReply(NaturalVoiceHelper.phrase(lang, \"vol_up\"))\n            }\n            lower.contains(\"mute\") || lower.contains(\"silent\") || rawCommand.contains(\"خاموش\") -> {\n                audio?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, AudioManager.FLAG_SHOW_UI)\n                speakReply(NaturalVoiceHelper.phrase(lang, \"muted\"))\n            }\n\n            // Navigation & Gestures\n            lower.contains(\"back\") || lower.contains(\"wapas\") || rawCommand.contains(\"واپس\") || rawCommand.contains(\"شاته\") -> {\n                a11y?.navigateBack()\n                speakReply(NaturalVoiceHelper.phrase(lang, \"back\"))\n            }\n            lower.contains(\"home\") || rawCommand.contains(\"ہوم\") || rawCommand.contains(\"کور\") -> {\n                a11y?.navigateHome()\n                speakReply(NaturalVoiceHelper.phrase(lang, \"home\"))\n            }\n            lower.contains(\"recent\") || rawCommand.contains(\"حالیہ\") -> {\n                a11y?.openRecents()\n                speakReply(NaturalVoiceHelper.phrase(lang, \"recents\"))\n            }\n            lower.contains(\"notification\") || rawCommand.contains(\"نوٹیفکیشن\") || rawCommand.contains(\"خبرتیا\") -> {\n                a11y?.openNotifications()\n                speakReply(NaturalVoiceHelper.phrase(lang, \"notifications\"))\n            }\n            lower.contains(\"scroll up\") || lower.contains(\"upar\") || rawCommand.contains(\"اوپر\") || rawCommand.contains(\"پورته\") -> {\n                a11y?.scrollBackward()\n                speakReply(NaturalVoiceHelper.phrase(lang, \"scroll_up\"))\n            }\n            lower.contains(\"scroll\") || lower.contains(\"neeche\") || rawCommand.contains(\"نیچے\") || rawCommand.contains(\"لاندې\") -> {\n                a11y?.scrollForward()\n                speakReply(NaturalVoiceHelper.phrase(lang, \"scroll_down\"))\n            }\n\n            // Fuzzy match ANY installed app on the device\n            else -> {\n                if (!tryLaunchInstalledAppByName(lower)) {\n                    speakReply(NaturalVoiceHelper.phrase(lang, \"unrecognized\", rawCommand))\n                }\n            }\n        }\n    }\n\n    private fun launchPackage(packageName: String, label: String) {\n        val lang = prefs.selectedLanguage\n        val launch = packageManager.getLaunchIntentForPackage(packageName)\n        if (launch != null) {\n            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)\n            startActivity(launch)\n            speakReply(NaturalVoiceHelper.phrase(lang, \"opening\", label))\n        } else {\n            speakReply(NaturalVoiceHelper.phrase(lang, \"not_installed\", label))\n        }\n    }\n\n    private fun tryLaunchInstalledAppByName(spokenLower: String): Boolean {\n        val lang = prefs.selectedLanguage\n        val mainIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)\n        val apps = packageManager.queryIntentActivities(mainIntent, 0)\n        for (info in apps) {\n            val appLabel = info.loadLabel(packageManager).toString()\n            if (appLabel.length >= 3 && spokenLower.contains(appLabel.lowercase(Locale.ROOT))) {\n                val launch = packageManager.getLaunchIntentForPackage(info.activityInfo.packageName)\n                if (launch != null) {\n                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)\n                    startActivity(launch)\n                    speakReply(NaturalVoiceHelper.phrase(lang, \"opening\", appLabel))\n                    return true\n                }\n            }\n        }\n        return false\n    }\n\n    private fun speakReply(message: String) {\n        if (!ttsReady || tts == null) {\n            OrbStateBus.mode.value = OrbVisualMode.IDLE\n            return\n        }\n        applyStrictVoiceConfig()\n        OrbStateBus.mode.value = OrbVisualMode.SPEAKING\n        tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_REPLY)\n    }\n\n    override fun onDestroy() {\n        speechRecognizer?.destroy()\n        tts?.shutdown()\n        OrbStateBus.mode.value = OrbVisualMode.IDLE\n        OrbStateBus.audioAmplitude.value = 0f\n        super.onDestroy()\n    }\n\n    private fun buildNotification(statusText: String): Notification {\n        return NotificationCompat.Builder(this, CHANNEL_ID)\n            .setContentTitle(\"Hidayat AI\")\n            .setContentText(statusText)\n            .setSmallIcon(android.R.drawable.ic_btn_speak_now)\n            .setOngoing(true)\n            .setSilent(true)\n            .build()\n    }\n\n    private fun createNotificationChannel() {\n        val channel = NotificationChannel(\n            CHANNEL_ID,\n            \"Hidayat AI Standby & Listening\",\n            NotificationManager.IMPORTANCE_LOW\n        )\n        getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)\n    }\n\n    override fun onBind(intent: Intent?): IBinder? = null\n}\n\nclass BootRecoveryReceiver : BroadcastReceiver() {\n    override fun onReceive(context: Context, intent: Intent) {\n        if (intent.action == Intent.ACTION_BOOT_COMPLETED ||\n            intent.action == Intent.ACTION_MY_PACKAGE_REPLACED\n        ) {\n            val prefs = HidayatPrefs(context)\n            if (prefs.backgroundAssistantEnabled) {\n                val serviceIntent = Intent(context, VoiceActivationForegroundService::class.java)\n                ContextCompat.startForegroundService(context, serviceIntent)\n            }\n        }\n    }\n}\n"
   },
+  {
+    "path": "android/app/src/main/java/com/hidayatai/assistant/accessibility/HidayatAccessibilityService.kt",
+    "category": "Accessibility & OCR",
+    "summary": "Blind-accessible mobile control: read screen, click by label, type into focused input, scroll, Back/Home/Recents/Notifications.",
+    "content": "package com.hidayatai.assistant.accessibility\n\nimport android.accessibilityservice.AccessibilityService\nimport android.accessibilityservice.GestureDescription\nimport android.graphics.Path\nimport android.os.Bundle\nimport android.view.accessibility.AccessibilityEvent\nimport android.view.accessibility.AccessibilityNodeInfo\n\n/**\n * Full Permitted Android AccessibilityService for blind & disabled users.\n * Supports Back, Home, Recents, Notifications, Quick Settings, Scroll Up/Down,\n * clicking buttons by spoken name, typing into focused fields, and reading accessible screen content.\n * Respects password fields and lock-screen security.\n */\nclass HidayatAccessibilityService : AccessibilityService() {\n\n    companion object {\n        @Volatile\n        var instance: HidayatAccessibilityService? = null\n            private set\n    }\n\n    override fun onServiceConnected() {\n        super.onServiceConnected()\n        instance = this\n    }\n\n    override fun onAccessibilityEvent(event: AccessibilityEvent?) {\n        // Event-driven only; zero background polling to preserve battery.\n    }\n\n    override fun onInterrupt() {\n        // Gracefully yield to system accessibility interruption.\n    }\n\n    override fun onDestroy() {\n        if (instance === this) instance = null\n        super.onDestroy()\n    }\n\n    fun navigateBack(): Boolean = performGlobalAction(GLOBAL_ACTION_BACK)\n    fun navigateHome(): Boolean = performGlobalAction(GLOBAL_ACTION_HOME)\n    fun openRecents(): Boolean = performGlobalAction(GLOBAL_ACTION_RECENTS)\n    fun openNotifications(): Boolean = performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)\n    fun openQuickSettings(): Boolean = performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)\n\n    fun readAccessibleScreenSummary(maxItems: Int = 35): List<String> {\n        val root = rootInActiveWindow ?: return emptyList()\n        val items = mutableListOf<String>()\n        collectReadableNodes(root, items, maxItems)\n        return items.distinct()\n    }\n\n    private fun collectReadableNodes(\n        node: AccessibilityNodeInfo?,\n        output: MutableList<String>,\n        limit: Int\n    ) {\n        if (node == null || output.size >= limit) return\n        if (node.isPassword) return\n\n        val label = (node.text ?: node.contentDescription)?.toString()?.trim()\n        if (!label.isNullOrEmpty() && node.isVisibleToUser) {\n            output.add(label)\n        }\n        for (i in 0 until node.childCount) {\n            collectReadableNodes(node.getChild(i), output, limit)\n            if (output.size >= limit) break\n        }\n    }\n\n    fun clickElementByLabel(query: String): Boolean {\n        val cleaned = query.trim()\n        if (cleaned.isEmpty()) return false\n        val root = rootInActiveWindow ?: return false\n\n        val directMatches = root.findAccessibilityNodeInfosByText(cleaned)\n        val directClickable = directMatches\n            .firstOrNull { it.isVisibleToUser && !it.isPassword }\n            ?.let { findClickableParent(it) }\n        if (directClickable != null) {\n            return directClickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)\n        }\n\n        val fallbackNode = findNodeByDescription(root, cleaned.lowercase())\n        val fallbackClickable = findClickableParent(fallbackNode)\n        return fallbackClickable?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true\n    }\n\n    private fun findNodeByDescription(node: AccessibilityNodeInfo?, queryLower: String): AccessibilityNodeInfo? {\n        if (node == null || node.isPassword) return null\n        val text = (node.text ?: node.contentDescription)?.toString()?.lowercase().orEmpty()\n        if (node.isVisibleToUser && text.contains(queryLower)) return node\n        for (i in 0 until node.childCount) {\n            val found = findNodeByDescription(node.getChild(i), queryLower)\n            if (found != null) return found\n        }\n        return null\n    }\n\n    fun typeTextInFocusedField(text: String): Boolean {\n        val root = rootInActiveWindow ?: return false\n        val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false\n        if (focused.isPassword) return false\n        val args = Bundle().apply {\n            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)\n        }\n        return focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)\n    }\n\n    fun scrollForward(): Boolean = performVerticalSwipe(0.74f, 0.26f)\n    fun scrollBackward(): Boolean = performVerticalSwipe(0.26f, 0.74f)\n\n    private fun performVerticalSwipe(startFraction: Float, endFraction: Float): Boolean {\n        val metrics = resources.displayMetrics\n        val x = metrics.widthPixels * 0.5f\n        val path = Path().apply {\n            moveTo(x, metrics.heightPixels * startFraction)\n            lineTo(x, metrics.heightPixels * endFraction)\n        }\n        val gesture = GestureDescription.Builder()\n            .addStroke(GestureDescription.StrokeDescription(path, 0L, 280L))\n            .build()\n        return dispatchGesture(gesture, null, null)\n    }\n\n    private fun findClickableParent(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {\n        var current = node\n        while (current != null) {\n            if (current.isClickable) return current\n            current = current.parent\n        }\n        return null\n    }\n}\n"
+  },
+  {
+    "path": "android/app/src/main/java/com/hidayatai/assistant/ocr/CameraVisionActivity.kt",
+    "category": "Accessibility & OCR",
+    "summary": "CameraX + ML Kit text reader for blind users with auto-scan option and spoken readout.",
+    "content": "package com.hidayatai.assistant.ocr\n\nimport android.Manifest\nimport android.content.pm.PackageManager\nimport android.os.Bundle\nimport android.os.Handler\nimport android.os.Looper\nimport android.speech.tts.TextToSpeech\nimport androidx.activity.compose.setContent\nimport androidx.camera.core.CameraSelector\nimport androidx.camera.core.ImageCapture\nimport androidx.camera.core.ImageCaptureException\nimport androidx.camera.core.ImageProxy\nimport androidx.camera.core.Preview\nimport androidx.camera.lifecycle.ProcessCameraProvider\nimport androidx.camera.view.PreviewView\nimport androidx.compose.foundation.background\nimport androidx.compose.foundation.layout.*\nimport androidx.compose.foundation.rememberScrollState\nimport androidx.compose.foundation.verticalScroll\nimport androidx.compose.material3.*\nimport androidx.compose.runtime.*\nimport androidx.compose.ui.Alignment\nimport androidx.compose.ui.Modifier\nimport androidx.compose.ui.graphics.Color\nimport androidx.compose.ui.unit.dp\nimport androidx.compose.ui.viewinterop.AndroidView\nimport androidx.core.content.ContextCompat\nimport androidx.fragment.app.FragmentActivity\nimport com.google.mlkit.vision.common.InputImage\nimport com.google.mlkit.vision.text.TextRecognition\nimport com.google.mlkit.vision.text.latin.TextRecognizerOptions\nimport com.hidayatai.assistant.data.AssistantLanguage\nimport com.hidayatai.assistant.data.HidayatPrefs\nimport com.hidayatai.assistant.voice.NaturalVoiceHelper\n\n/**\n * CameraX Text & Vision Reader for blind and visually impaired users.\n * Captures what is in front of the camera, extracts text on-device, and reads it aloud\n * strictly in the user's selected language voice configuration.\n */\nclass CameraVisionActivity : FragmentActivity() {\n\n    companion object {\n        const val EXTRA_AUTO_SCAN = \"extra_auto_scan\"\n    }\n\n    private lateinit var prefs: HidayatPrefs\n    private var imageCapture: ImageCapture? = null\n    private var tts: TextToSpeech? = null\n    private var ttsReady = false\n    private val mainHandler = Handler(Looper.getMainLooper())\n\n    override fun onCreate(savedInstanceState: Bundle?) {\n        super.onCreate(savedInstanceState)\n        prefs = HidayatPrefs(this)\n        val autoScan = intent.getBooleanExtra(EXTRA_AUTO_SCAN, false)\n\n        tts = TextToSpeech(this) { status ->\n            ttsReady = status == TextToSpeech.SUCCESS\n            if (ttsReady) {\n                NaturalVoiceHelper.configureNaturalVoice(\n                    tts!!,\n                    prefs.selectedLanguage,\n                    prefs.speechRate,\n                    prefs.voicePitch\n                )\n            }\n        }\n\n        val hasCamera = ContextCompat.checkSelfPermission(\n            this,\n            Manifest.permission.CAMERA\n        ) == PackageManager.PERMISSION_GRANTED\n\n        setContent {\n            var statusText by remember {\n                mutableStateOf(\n                    if (hasCamera) \"Point camera at text and tap Read Aloud.\"\n                    else \"Camera permission not granted yet. Enable Camera in Hidayat AI Setup.\"\n                )\n            }\n            var capturedText by remember { mutableStateOf(\"\") }\n            var scanning by remember { mutableStateOf(false) }\n\n            val triggerScan: () -> Unit = {\n                if (hasCamera && !scanning) {\n                    scanning = true\n                    statusText = \"Scanning...\"\n                    captureAndRead { ok, text ->\n                        scanning = false\n                        if (ok && text.isNotBlank()) {\n                            capturedText = text\n                            statusText = \"Text recognized and reading aloud.\"\n                            speakAloud(text)\n                        } else {\n                            statusText = text\n                            speakAloud(text)\n                        }\n                    }\n                }\n            }\n\n            LaunchedEffect(autoScan, hasCamera) {\n                if (autoScan && hasCamera) {\n                    mainHandler.postDelayed({ triggerScan() }, 2200L)\n                }\n            }\n\n            MaterialTheme(colorScheme = darkColorScheme()) {\n                Column(\n                    modifier = Modifier\n                        .fillMaxSize()\n                        .background(Color(0xFF070912))\n                        .windowInsetsPadding(WindowInsets.safeDrawing)\n                        .padding(16.dp),\n                    verticalArrangement = Arrangement.spacedBy(14.dp)\n                ) {\n                    Row(\n                        modifier = Modifier.fillMaxWidth(),\n                        horizontalArrangement = Arrangement.SpaceBetween,\n                        verticalAlignment = Alignment.CenterVertically\n                    ) {\n                        Text(\n                            \"Hidayat Camera Reader\",\n                            style = MaterialTheme.typography.titleLarge,\n                            color = Color.White\n                        )\n                        OutlinedButton(onClick = { finish() }) {\n                            Text(\"Close\")\n                        }\n                    }\n\n                    if (hasCamera) {\n                        AndroidView(\n                            factory = { ctx ->\n                                PreviewView(ctx).also { previewView ->\n                                    bindCamera(previewView)\n                                }\n                            },\n                            modifier = Modifier\n                                .fillMaxWidth()\n                                .weight(1f)\n                        )\n                    } else {\n                        Box(\n                            modifier = Modifier\n                                .fillMaxWidth()\n                                .weight(1f)\n                                .background(Color(0xFF0E1426)),\n                            contentAlignment = Alignment.Center\n                        ) {\n                            Text(statusText, color = Color(0xFFCBD5E1), modifier = Modifier.padding(20.dp))\n                        }\n                    }\n\n                    Text(statusText, style = MaterialTheme.typography.bodyMedium, color = Color(0xFF93C5FD))\n\n                    if (capturedText.isNotBlank()) {\n                        Box(\n                            modifier = Modifier\n                                .fillMaxWidth()\n                                .heightIn(max = 140.dp)\n                                .background(Color(0xFF0E1426))\n                                .verticalScroll(rememberScrollState())\n                                .padding(12.dp)\n                        ) {\n                            Text(capturedText, color = Color.White, style = MaterialTheme.typography.bodyLarge)\n                        }\n                    }\n\n                    Button(\n                        onClick = triggerScan,\n                        enabled = hasCamera && !scanning,\n                        modifier = Modifier\n                            .fillMaxWidth()\n                            .heightIn(min = 58.dp)\n                    ) {\n                        Text(if (scanning) \"Reading...\" else \"Capture & Read Aloud\")\n                    }\n                }\n            }\n        }\n    }\n\n    private fun bindCamera(previewView: PreviewView) {\n        val future = ProcessCameraProvider.getInstance(this)\n        future.addListener({\n            val provider = future.get()\n            val preview = Preview.Builder().build().also {\n                it.surfaceProvider = previewView.surfaceProvider\n            }\n            val capture = ImageCapture.Builder()\n                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)\n                .build()\n            imageCapture = capture\n            runCatching {\n                provider.unbindAll()\n                provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture)\n            }\n        }, ContextCompat.getMainExecutor(this))\n    }\n\n    private fun captureAndRead(onResult: (Boolean, String) -> Unit) {\n        val capture = imageCapture ?: run {\n            onResult(false, \"Camera is still starting. Please tap Capture again.\")\n            return\n        }\n        capture.takePicture(\n            ContextCompat.getMainExecutor(this),\n            object : ImageCapture.OnImageCapturedCallback() {\n                override fun onCaptureSuccess(image: ImageProxy) {\n                    val bitmap = image.toBitmap()\n                    val rotation = image.imageInfo.rotationDegrees\n                    image.close()\n\n                    val input = InputImage.fromBitmap(bitmap, rotation)\n                    val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)\n                    recognizer.process(input)\n                        .addOnSuccessListener { visionText ->\n                            val clean = visionText.text.trim()\n                            if (clean.isEmpty()) {\n                                val msg = when (prefs.selectedLanguage) {\n                                    AssistantLanguage.URDU -> \"کوئی واضح متن نظر نہیں آیا۔ روشنی بہتر کریں اور کیمرہ سیدھا رکھیں۔\"\n                                    AssistantLanguage.PASHTO -> \"روښانه متن ونه لیدل شو. رڼا زیاته کړئ او موبایل سم ونیسئ.\"\n                                    AssistantLanguage.ENGLISH -> \"No clear text detected. Add more light, hold steady, and try again.\"\n                                }\n                                onResult(false, msg)\n                            } else {\n                                onResult(true, clean)\n                            }\n                        }\n                        .addOnFailureListener {\n                            onResult(false, \"Unable to read text from image. Please retry.\")\n                        }\n                }\n\n                override fun onError(exception: ImageCaptureException) {\n                    onResult(false, \"Camera capture failed. Please try again.\")\n                }\n            }\n        )\n    }\n\n    private fun speakAloud(text: String) {\n        if (!ttsReady) return\n        NaturalVoiceHelper.configureNaturalVoice(\n            tts!!,\n            prefs.selectedLanguage,\n            prefs.speechRate,\n            prefs.voicePitch\n        )\n        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, \"camera_ocr_read\")\n    }\n\n    override fun onDestroy() {\n        tts?.shutdown()\n        super.onDestroy()\n    }\n}\n"
+  },
+  {
+    "path": "android/app/src/main/java/com/hidayatai/assistant/overlay/FloatingBubbleService.kt",
+    "category": "Live Wallpaper & Orb",
+    "summary": "Optional movable transparent blue-purple floating Orb bubble with double-tap wake inside other apps.",
+    "content": "package com.hidayatai.assistant.overlay\n\nimport android.app.Service\nimport android.content.Intent\nimport android.graphics.Color\nimport android.graphics.PixelFormat\nimport android.graphics.drawable.GradientDrawable\nimport android.os.IBinder\nimport android.provider.Settings\nimport android.view.GestureDetector\nimport android.view.Gravity\nimport android.view.MotionEvent\nimport android.view.View\nimport android.view.WindowManager\nimport com.hidayatai.assistant.service.VoiceActivationForegroundService\n\n/**\n * Optional movable transparent blue-purple floating AI Orb bubble.\n * Useful when the user is inside another app (like WhatsApp or YouTube) where the home-screen\n * wallpaper is covered: double-tap the bubble to wake Hidayat AI cleanly.\n */\nclass FloatingBubbleService : Service() {\n\n    private var windowManager: WindowManager? = null\n    private var bubbleView: View? = null\n\n    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {\n        if (!Settings.canDrawOverlays(this)) {\n            stopSelf()\n            return START_NOT_STICKY\n        }\n        if (bubbleView == null) {\n            attachBubble()\n        }\n        return START_STICKY\n    }\n\n    private fun attachBubble() {\n        val wm = getSystemService(WINDOW_SERVICE) as? WindowManager ?: return\n        windowManager = wm\n\n        val density = resources.displayMetrics.density\n        val sizePx = (58 * density).toInt()\n\n        val params = WindowManager.LayoutParams(\n            sizePx,\n            sizePx,\n            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,\n            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,\n            PixelFormat.TRANSLUCENT\n        ).apply {\n            gravity = Gravity.TOP or Gravity.START\n            x = (24 * density).toInt()\n            y = (220 * density).toInt()\n        }\n\n        val bg = GradientDrawable(\n            GradientDrawable.Orientation.TL_BR,\n            intArrayOf(\n                Color.argb(185, 29, 78, 216),\n                Color.argb(190, 15, 23, 52),\n                Color.argb(185, 124, 58, 237)\n            )\n        ).apply {\n            shape = GradientDrawable.OVAL\n            setStroke((2 * density).toInt(), Color.argb(210, 147, 197, 253))\n        }\n\n        val detector = GestureDetector(\n            this,\n            object : GestureDetector.SimpleOnGestureListener() {\n                override fun onDoubleTap(e: MotionEvent): Boolean {\n                    VoiceActivationForegroundService.triggerDoubleTapSession(this@FloatingBubbleService)\n                    return true\n                }\n            }\n        )\n\n        var initialX = 0\n        var initialY = 0\n        var touchX = 0f\n        var touchY = 0f\n\n        val view = View(this).apply {\n            background = bg\n            contentDescription = \"Hidayat AI Floating Orb. Double tap to speak.\"\n            setOnTouchListener { _, event ->\n                detector.onTouchEvent(event)\n                when (event.action) {\n                    MotionEvent.ACTION_DOWN -> {\n                        initialX = params.x\n                        initialY = params.y\n                        touchX = event.rawX\n                        touchY = event.rawY\n                        true\n                    }\n                    MotionEvent.ACTION_MOVE -> {\n                        params.x = initialX + (event.rawX - touchX).toInt()\n                        params.y = initialY + (event.rawY - touchY).toInt()\n                        runCatching { wm.updateViewLayout(this, params) }\n                        true\n                    }\n                    else -> true\n                }\n            }\n        }\n\n        bubbleView = view\n        runCatching { wm.addView(view, params) }\n    }\n\n    override fun onDestroy() {\n        bubbleView?.let { v -> runCatching { windowManager?.removeView(v) } }\n        bubbleView = null\n        super.onDestroy()\n    }\n\n    override fun onBind(intent: Intent?): IBinder? = null\n}\n"
+  },
+  {
+    "path": "android/app/src/main/java/com/hidayatai/assistant/setup/OriginalHomeOrbSetup.kt",
+    "category": "Setup & Docs",
+    "summary": "Launches official Android Live Wallpaper chooser for HidayatOrbWallpaperService and verifies active state.",
+    "content": "package com.hidayatai.assistant.setup\n\nimport android.app.WallpaperManager\nimport android.content.ComponentName\nimport android.content.Context\nimport android.content.Intent\nimport com.hidayatai.assistant.wallpaper.HidayatOrbWallpaperService\n\nobject OriginalHomeOrbSetup {\n\n    fun openApplyOrbBehindIconsIntent(context: Context): Intent {\n        val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {\n            putExtra(\n                WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,\n                ComponentName(context, HidayatOrbWallpaperService::class.java)\n            )\n            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)\n        }\n        return if (intent.resolveActivity(context.packageManager) != null) {\n            intent\n        } else {\n            Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER).apply {\n                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)\n            }\n        }\n    }\n\n    fun isHidayatOrbActiveWallpaper(context: Context): Boolean {\n        val info = WallpaperManager.getInstance(context).wallpaperInfo ?: return false\n        return info.serviceName == HidayatOrbWallpaperService::class.java.name\n    }\n}\n"
+  },
+  {
+    "path": "android/app/src/main/java/com/hidayatai/assistant/voice/OwnerVoiceVerifier.kt",
+    "category": "Voice & Security",
+    "summary": "Local AES-256 EncryptedSharedPreferences voiceprint storage and Android BiometricPrompt / PIN confirmation.",
+    "content": "package com.hidayatai.assistant.voice\n\nimport android.content.Context\nimport androidx.biometric.BiometricManager\nimport androidx.biometric.BiometricPrompt\nimport androidx.core.content.ContextCompat\nimport androidx.fragment.app.FragmentActivity\nimport androidx.security.crypto.EncryptedSharedPreferences\nimport androidx.security.crypto.MasterKey\nimport kotlin.math.sqrt\n\nenum class VerificationOutcome { MATCHED, UNCERTAIN, MISMATCH, NOT_ENROLLED }\n\ndata class VerificationResult(\n    val outcome: VerificationOutcome,\n    val similarity: Float,\n    val requiresAdditionalAuth: Boolean\n)\n\nclass OwnerVoiceVerifier(context: Context) {\n\n    private val prefs = EncryptedSharedPreferences.create(\n        context,\n        \"hidayat_owner_voice_templates\",\n        MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),\n        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,\n        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM\n    )\n\n    fun saveEnrolledSample(slotIndex: Int, normalizedEmbedding: FloatArray) {\n        val serialized = normalizedEmbedding.joinToString(\",\")\n        prefs.edit().putString(\"sample_$slotIndex\", serialized).apply()\n    }\n\n    fun clearAllTemplates() {\n        prefs.edit().clear().apply()\n    }\n\n    fun getEnrolledSamples(): List<FloatArray> {\n        return (0 until 3).mapNotNull { idx ->\n            prefs.getString(\"sample_$idx\", null)\n                ?.split(\",\")\n                ?.mapNotNull { it.toFloatOrNull() }\n                ?.toFloatArray()\n        }\n    }\n\n    fun verify(liveEmbedding: FloatArray): VerificationResult {\n        val templates = getEnrolledSamples()\n        if (templates.isEmpty()) {\n            return VerificationResult(VerificationOutcome.NOT_ENROLLED, 0f, true)\n        }\n        val dim = liveEmbedding.size\n        val centroid = FloatArray(dim)\n        templates.forEach { sample ->\n            for (i in 0 until minOf(dim, sample.size)) centroid[i] += sample[i]\n        }\n        val norm = sqrt(centroid.fold(0f) { acc, v -> acc + v * v }).coerceAtLeast(1e-6f)\n        for (i in centroid.indices) centroid[i] /= norm\n\n        var dot = 0f\n        for (i in 0 until dim) dot += liveEmbedding[i] * centroid[i]\n\n        return when {\n            dot >= 0.86f -> VerificationResult(VerificationOutcome.MATCHED, dot, false)\n            dot >= 0.72f -> VerificationResult(VerificationOutcome.UNCERTAIN, dot, true)\n            else -> VerificationResult(VerificationOutcome.MISMATCH, dot, true)\n        }\n    }\n\n    fun promptOwnerAuthentication(\n        activity: FragmentActivity,\n        title: String,\n        subtitle: String,\n        onAuthorized: () -> Unit,\n        onDenied: (String) -> Unit\n    ) {\n        val executor = ContextCompat.getMainExecutor(activity)\n        val prompt = BiometricPrompt(\n            activity,\n            executor,\n            object : BiometricPrompt.AuthenticationCallback() {\n                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {\n                    onAuthorized()\n                }\n                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {\n                    onDenied(errString.toString())\n                }\n            }\n        )\n        val info = BiometricPrompt.PromptInfo.Builder()\n            .setTitle(title)\n            .setSubtitle(subtitle)\n            .setAllowedAuthenticators(\n                BiometricManager.Authenticators.BIOMETRIC_STRONG or\n                    BiometricManager.Authenticators.DEVICE_CREDENTIAL\n            )\n            .build()\n        prompt.authenticate(info)\n    }\n}\n"
+  }
 ];

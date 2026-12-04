@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Hidayat AI</string>
-    <string name="orb_wallpaper_description">Animated deep-blue and purple Hidayat AI Orb rendered behind your original home-screen icons.</string>
-    <string name="accessibility_service_description">Detects double-press Volume + to start voice commands and provides permitted hands-free screen reading and navigation.</string>
+    <string name="orb_wallpaper_description">Battery-saving dimmed blue and purple Hidayat AI Orb behind your original phone icons. Double-tap the center Orb to wake Hidayat AI.</string>
+    <string name="accessibility_service_description">Provides complete permitted hands-free mobile control, screen reading, button clicking, and navigation for blind and disabled users.</string>
 </resources>

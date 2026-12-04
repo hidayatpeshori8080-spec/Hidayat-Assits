@@ -10,6 +10,8 @@ interface AiOrbCanvasProps {
   audioLevel?: number;
   /** Reduces animation cadence for battery-saving mode */
   lowPowerMode?: boolean;
+  /** Standby brightness in idle mode (0.22..1.0); smoothly brightens to 1.0 when active */
+  idleDimness?: number;
   className?: string;
 }
 
@@ -23,14 +25,15 @@ export function AiOrbCanvas({
   orbState,
   audioLevel = 0,
   lowPowerMode = false,
+  idleDimness = 0.42,
   className = '',
 }: AiOrbCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const stateRef = useRef({ orbState, audioLevel, lowPowerMode });
+  const stateRef = useRef({ orbState, audioLevel, lowPowerMode, idleDimness });
 
   useEffect(() => {
-    stateRef.current = { orbState, audioLevel, lowPowerMode };
-  }, [orbState, audioLevel, lowPowerMode]);
+    stateRef.current = { orbState, audioLevel, lowPowerMode, idleDimness };
+  }, [orbState, audioLevel, lowPowerMode, idleDimness]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -46,6 +49,7 @@ export function AiOrbCanvas({
     let lastTimestamp = 0;
     let phase = 0;
     let smoothLevel = 0;
+    let smoothBrightness = Math.max(0.22, Math.min(1, stateRef.current.idleDimness));
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -66,8 +70,13 @@ export function AiOrbCanvas({
         return;
       }
 
-      const { orbState: curState, audioLevel: curAudio, lowPowerMode: lowPow } = stateRef.current;
-      const targetFps = prefersReducedMotion ? 10 : lowPow ? 24 : 60;
+      const {
+        orbState: curState,
+        audioLevel: curAudio,
+        lowPowerMode: lowPow,
+        idleDimness: curIdleDim,
+      } = stateRef.current;
+      const targetFps = prefersReducedMotion ? 10 : lowPow || curState === 'idle' ? 20 : 60;
       const minInterval = 1000 / targetFps;
 
       if (timestamp - lastTimestamp < minInterval) {
@@ -85,7 +94,7 @@ export function AiOrbCanvas({
             ? 2.8
             : curState === 'speaking'
               ? 1.8
-              : 0.72;
+              : 0.65;
 
       if (!prefersReducedMotion) {
         phase += dt * speedMultiplier;
@@ -101,6 +110,9 @@ export function AiOrbCanvas({
               : 0;
       smoothLevel += (targetLevel - smoothLevel) * 0.14;
 
+      const targetBrightness = curState === 'idle' ? Math.max(0.22, Math.min(1, curIdleDim)) : 1.0;
+      smoothBrightness += (targetBrightness - smoothBrightness) * 0.14;
+
       const rect = canvas.getBoundingClientRect();
       const w = rect.width;
       const h = rect.height;
@@ -111,6 +123,8 @@ export function AiOrbCanvas({
       const r = baseRadius * breathe;
 
       ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      ctx.globalAlpha = smoothBrightness;
 
       // 1. Subtle deep-blue & purple ambient energy halo
       const outerGlow = ctx.createRadialGradient(cx, cy, r * 0.45, cx, cy, r * 1.65);
@@ -239,6 +253,7 @@ export function AiOrbCanvas({
         ctx.stroke();
       }
 
+      ctx.restore();
       animId = requestAnimationFrame(drawFrame);
     };
 

@@ -4,26 +4,18 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
 import android.os.Bundle
-import android.os.SystemClock
-import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import com.hidayatai.assistant.service.VoiceActivationForegroundService
-import com.hidayatai.assistant.wallpaper.OrbStateBus
-import com.hidayatai.assistant.wallpaper.OrbVisualMode
 
 /**
- * Permitted Android AccessibilityService for Hidayat AI.
- * Listens for a quick DOUBLE-PRESS of Volume Up (KEYCODE_VOLUME_UP within 450ms) to trigger
- * single-command voice listening—staying silent for everyone else until triggered.
+ * Full Permitted Android AccessibilityService for blind & disabled users.
+ * Supports Back, Home, Recents, Notifications, Quick Settings, Scroll Up/Down,
+ * clicking buttons by spoken name, typing into focused fields, and reading accessible screen content.
+ * Respects password fields and lock-screen security.
  */
 class HidayatAccessibilityService : AccessibilityService() {
 
-    private var lastVolumeUpPressMs: Long = 0L
-
     companion object {
-        private const val DOUBLE_PRESS_WINDOW_MS = 450L
-
         @Volatile
         var instance: HidayatAccessibilityService? = null
             private set
@@ -34,25 +26,8 @@ class HidayatAccessibilityService : AccessibilityService() {
         instance = this
     }
 
-    override fun onKeyEvent(event: KeyEvent?): Boolean {
-        if (event == null || event.keyCode != KeyEvent.KEYCODE_VOLUME_UP) {
-            return super.onKeyEvent(event)
-        }
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-            val now = SystemClock.uptimeMillis()
-            if (now - lastVolumeUpPressMs <= DOUBLE_PRESS_WINDOW_MS) {
-                lastVolumeUpPressMs = 0L
-                OrbStateBus.mode.value = OrbVisualMode.LISTENING
-                VoiceActivationForegroundService.triggerSingleCommandListening(this)
-                return true
-            }
-            lastVolumeUpPressMs = now
-        }
-        return super.onKeyEvent(event)
-    }
-
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // Event-driven only; avoid continuous polling to protect battery.
+        // Event-driven only; zero background polling to preserve battery.
     }
 
     override fun onInterrupt() {
@@ -67,8 +42,10 @@ class HidayatAccessibilityService : AccessibilityService() {
     fun navigateBack(): Boolean = performGlobalAction(GLOBAL_ACTION_BACK)
     fun navigateHome(): Boolean = performGlobalAction(GLOBAL_ACTION_HOME)
     fun openRecents(): Boolean = performGlobalAction(GLOBAL_ACTION_RECENTS)
+    fun openNotifications(): Boolean = performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
+    fun openQuickSettings(): Boolean = performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
 
-    fun readAccessibleScreenSummary(maxItems: Int = 25): List<String> {
+    fun readAccessibleScreenSummary(maxItems: Int = 35): List<String> {
         val root = rootInActiveWindow ?: return emptyList()
         val items = mutableListOf<String>()
         collectReadableNodes(root, items, maxItems)
@@ -94,11 +71,32 @@ class HidayatAccessibilityService : AccessibilityService() {
     }
 
     fun clickElementByLabel(query: String): Boolean {
+        val cleaned = query.trim()
+        if (cleaned.isEmpty()) return false
         val root = rootInActiveWindow ?: return false
-        val matches = root.findAccessibilityNodeInfosByText(query)
-        val clickable = matches.firstOrNull { it.isVisibleToUser && !it.isPassword }
-            ?.let { findClickableParent(it) } ?: return false
-        return clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+
+        val directMatches = root.findAccessibilityNodeInfosByText(cleaned)
+        val directClickable = directMatches
+            .firstOrNull { it.isVisibleToUser && !it.isPassword }
+            ?.let { findClickableParent(it) }
+        if (directClickable != null) {
+            return directClickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        }
+
+        val fallbackNode = findNodeByDescription(root, cleaned.lowercase())
+        val fallbackClickable = findClickableParent(fallbackNode)
+        return fallbackClickable?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+    }
+
+    private fun findNodeByDescription(node: AccessibilityNodeInfo?, queryLower: String): AccessibilityNodeInfo? {
+        if (node == null || node.isPassword) return null
+        val text = (node.text ?: node.contentDescription)?.toString()?.lowercase().orEmpty()
+        if (node.isVisibleToUser && text.contains(queryLower)) return node
+        for (i in 0 until node.childCount) {
+            val found = findNodeByDescription(node.getChild(i), queryLower)
+            if (found != null) return found
+        }
+        return null
     }
 
     fun typeTextInFocusedField(text: String): Boolean {
@@ -111,12 +109,15 @@ class HidayatAccessibilityService : AccessibilityService() {
         return focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
     }
 
-    fun scrollForward(): Boolean {
+    fun scrollForward(): Boolean = performVerticalSwipe(0.74f, 0.26f)
+    fun scrollBackward(): Boolean = performVerticalSwipe(0.26f, 0.74f)
+
+    private fun performVerticalSwipe(startFraction: Float, endFraction: Float): Boolean {
         val metrics = resources.displayMetrics
         val x = metrics.widthPixels * 0.5f
         val path = Path().apply {
-            moveTo(x, metrics.heightPixels * 0.72f)
-            lineTo(x, metrics.heightPixels * 0.28f)
+            moveTo(x, metrics.heightPixels * startFraction)
+            lineTo(x, metrics.heightPixels * endFraction)
         }
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0L, 280L))

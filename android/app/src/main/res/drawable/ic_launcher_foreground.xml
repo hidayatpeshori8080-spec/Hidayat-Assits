@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer deep-blue & purple energy halo -->
+    <path android:pathData="M54,20a34,34 0 1,0 0,68a34,34 0 1,0 0,-68z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="54"
+                android:centerY="54"
+                android:gradientRadius="34"
+                android:startColor="#883B82F6"
+                android:centerColor="#557C3AED"
+                android:endColor="#00070912" />
+        </aapt:attr>
+    </path>
+
+    <!-- Main transparent dark glass orb core -->
+    <path android:pathData="M54,29a25,25 0 1,0 0,50a25,25 0 1,0 0,-50z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="32"
+                android:startY="30"
+                android:endX="76"
+                android:endY="78"
+                android:startColor="#2563EB"
+                android:centerColor="#131B3A"
+                android:endColor="#7C3AED" />
+        </aapt:attr>
+    </path>
+
+    <!-- Luminous inner core highlight -->
+    <path android:pathData="M48,36a14,14 0 1,0 0,28a14,14 0 1,0 0,-28z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="47"
+                android:centerY="46"
+                android:gradientRadius="14"
+                android:startColor="#CC93C5FD"
+                android:centerColor="#553B82F6"
+                android:endColor="#00000000" />
+        </aapt:attr>
+    </path>
+
+    <!-- Crisp neon cobalt-violet ring -->
+    <path
+        android:pathData="M54,29a25,25 0 1,0 0,50a25,25 0 1,0 0,-50z"
+        android:strokeWidth="2.4"
+        android:strokeColor="#93C5FD"
+        android:fillColor="#00000000" />
+
+    <!-- Outer orbital light arcs -->
+    <path
+        android:pathData="M31,42 A26,26 0 0,1 67,31"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeColor="#60A5FA"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M77,66 A26,26 0 0,1 41,77"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeColor="#A855F7"
+        android:fillColor="#00000000" />
+
+    <!-- Minimal center acoustic wave mark -->
+    <path
+        android:pathData="M46,52 L46,56 M50,48 L50,60 M54,44 L54,64 M58,48 L58,60 M62,52 L62,56"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeColor="#F8FAFC" />
+</vector>

@@ -93,7 +93,7 @@ export function AndroidProjectStudio() {
         <div className="text-xs text-amber-100/90 space-y-1 leading-relaxed">
           <p className="font-semibold text-amber-200">Honest Build & Device Verification Notice</p>
           <p>
-            This workspace runs in a Web/Node.js runtime without the Android SDK or Gradle daemon, so these Kotlin/Compose source files have not been compiled into a signed APK here. Download the ZIP, open it in Android Studio (JDK 17, compileSdk 35), and verify AccessibilityService, Custom Launcher home rendering, Floating Bubble overlay, wake-word Foreground Service, and Urdu/Pashto OCR on a physical Android phone.
+            This workspace runs in a Web/Node.js runtime without the local Android SDK, so APK compilation runs automatically via GitHub Actions (<span className="font-mono text-amber-200">.github/workflows/build-android-apk.yml</span>) when you push to GitHub. Install <span className="font-mono text-amber-200">HidayatAI-debug-apk</span> on a physical Android phone to verify the dimmed Live Wallpaper Orb behind original icons, Center-Orb Double-Tap wake, AccessibilityService mobile control, and CameraX text reader.
           </p>
         </div>
       </div>
@@ -168,7 +168,7 @@ export function AndroidProjectStudio() {
         <div className="rounded-2xl border border-slate-800/90 bg-[#0d1222] p-5 space-y-2">
           <h3 className="text-sm font-semibold text-white">02. Manual Android Settings</h3>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Android prohibits silent activation of Accessibility Service, Display Over Other Apps, Default Home Launcher, and Battery Optimization exceptions. The Setup Wizard opens each official Settings screen and verifies status in <span className="font-mono text-slate-200">ON_RESUME</span>.
+            Android prohibits silent activation of Accessibility Service, Live Wallpaper, Display Over Other Apps, and Battery Optimization exceptions. The Setup tab opens each official Android Settings screen and automatically verifies live status in <span className="font-mono text-slate-200">ON_RESUME</span>.
           </p>
         </div>
 

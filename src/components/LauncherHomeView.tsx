@@ -20,6 +20,7 @@ import {
   Wifi,
   WifiOff,
   Layers,
+  Fingerprint,
 } from 'lucide-react';
 import { AiOrbCanvas, type OrbState } from './AiOrbCanvas';
 import type { ChatTurn, LanguageCode, LauncherAppItem, OwnerVoiceProfile } from '../types';
@@ -158,6 +159,8 @@ interface LauncherHomeViewProps {
   orbState: OrbState;
   audioLevel: number;
   lowPowerMode: boolean;
+  orbIdleDimness: number;
+  onOrbIdleDimnessChange: (val: number) => void;
   language: LanguageCode;
   onLanguageChange: (lang: LanguageCode) => void;
   speechRate: number;
@@ -176,6 +179,7 @@ interface LauncherHomeViewProps {
   activeAppId: string | null;
   onLaunchApp: (app: LauncherAppItem) => void;
   onNavAction: (nav: 'back' | 'home' | 'recents') => void;
+  onDoubleTapOrbWake: () => void;
   onTriggerVoiceListen: () => void;
   onSubmitCommand: (text: string) => void;
   onReadScreenAloud: () => void;
@@ -200,6 +204,8 @@ export function LauncherHomeView({
   orbState,
   audioLevel,
   lowPowerMode,
+  orbIdleDimness,
+  onOrbIdleDimnessChange,
   language,
   onLanguageChange,
   speechRate,
@@ -218,6 +224,7 @@ export function LauncherHomeView({
   activeAppId,
   onLaunchApp,
   onNavAction,
+  onDoubleTapOrbWake,
   onTriggerVoiceListen,
   onSubmitCommand,
   onReadScreenAloud,
@@ -229,28 +236,35 @@ export function LauncherHomeView({
 }: LauncherHomeViewProps) {
   const [commandInput, setCommandInput] = useState('');
   const [appMinimizedToOriginalHome, setAppMinimizedToOriginalHome] = useState(false);
-  const [volPressArmed, setVolPressArmed] = useState(false);
-  const lastVolPressRef = React.useRef(0);
-  const volResetTimerRef = React.useRef<number | null>(null);
+  const [orbTapArmed, setOrbTapArmed] = useState(false);
+  const lastOrbTapRef = React.useRef(0);
+  const orbTapResetRef = React.useRef<number | null>(null);
 
-  const handleVolumeUpTriggerPress = () => {
+  const registerCenterOrbTap = () => {
     const now = performance.now();
-    if (volResetTimerRef.current !== null) {
-      window.clearTimeout(volResetTimerRef.current);
-      volResetTimerRef.current = null;
+    if (orbTapResetRef.current !== null) {
+      window.clearTimeout(orbTapResetRef.current);
+      orbTapResetRef.current = null;
     }
-    if (now - lastVolPressRef.current <= 550) {
-      lastVolPressRef.current = 0;
-      setVolPressArmed(false);
-      onTriggerVoiceListen();
+    if (now - lastOrbTapRef.current <= 550) {
+      lastOrbTapRef.current = 0;
+      setOrbTapArmed(false);
+      onDoubleTapOrbWake();
       return;
     }
-    lastVolPressRef.current = now;
-    setVolPressArmed(true);
-    volResetTimerRef.current = window.setTimeout(() => {
-      setVolPressArmed(false);
-      lastVolPressRef.current = 0;
+    lastOrbTapRef.current = now;
+    setOrbTapArmed(true);
+    orbTapResetRef.current = window.setTimeout(() => {
+      setOrbTapArmed(false);
+      lastOrbTapRef.current = 0;
     }, 550);
+  };
+
+  const handleHomeStageClick = (e: React.MouseEvent<HTMLElement>) => {
+    // Ignore clicks on buttons or interactive controls so app icons open normally
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, input, textarea, a')) return;
+    registerCenterOrbTap();
   };
 
   const activeApp = LAUNCHER_APPS.find((a) => a.id === activeAppId) ?? null;
@@ -275,20 +289,21 @@ export function LauncherHomeView({
         ? 'Executing your command...'
         : orbState === 'speaking'
           ? 'Speaking response...'
-          : volPressArmed
-            ? 'Press Volume + once more to start speaking'
-            : 'Standby (Silent) — Press Volume + twice to speak';
+          : orbTapArmed
+            ? 'Tap center Orb once more to wake Hidayat AI'
+            : 'Standby (Silent & Dim) — Double-tap center AI Orb to wake';
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-      {/* LEFT COLUMN: Original Mobile Home Screen with Approved AI Orb Live Wallpaper BEHIND Original Icons */}
+      {/* LEFT COLUMN: Original Mobile Home Screen with Dimmed Battery-Saving AI Orb Live Wallpaper BEHIND Original Icons */}
       <section
         aria-label="Original Mobile Home Screen with Hidayat AI Orb Wallpaper"
+        onClick={handleHomeStageClick}
         className={`${
           appMinimizedToOriginalHome ? 'lg:col-span-12 max-w-4xl mx-auto w-full' : 'lg:col-span-7'
-        } relative rounded-3xl border border-slate-800/90 bg-[#0a0e1c] overflow-hidden flex flex-col justify-between min-h-[540px] lg:min-h-[660px]`}
+        } relative rounded-3xl border border-slate-800/90 bg-[#070a15] overflow-hidden flex flex-col justify-between min-h-[540px] lg:min-h-[660px]`}
       >
-        {/* Background Layer (z-0): Permanent Approved Large Futuristic AI Orb rendered as Live Wallpaper BEHIND original mobile icons */}
+        {/* Background Layer (z-0): Permanent Approved Dimmed AI Orb rendered as Live Wallpaper BEHIND original mobile icons */}
         <div
           className="absolute inset-0 z-0 flex items-center justify-center pointer-events-none"
           aria-hidden="true"
@@ -299,6 +314,7 @@ export function LauncherHomeView({
               orbState={orbState}
               audioLevel={audioLevel}
               lowPowerMode={lowPowerMode}
+              idleDimness={orbIdleDimness}
               className="w-full h-full"
             />
           </div>
@@ -311,15 +327,11 @@ export function LauncherHomeView({
               {appMinimizedToOriginalHome ? 'Original Mobile Home Screen' : 'Hidayat Orb Home Preview'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-              <span>Live Wallpaper Layer Active Behind Original Icons</span>
+              <span>Dim Live Wallpaper Behind Original Icons</span>
               <span className="mx-2 text-slate-600" aria-hidden="true">·</span>
-              <span>
-                {ownerProfile.samples.length >= 3
-                  ? `Owner: ${ownerProfile.ownerName}`
-                  : 'Voice enrollment incomplete'}
-              </span>
+              <span>Double-Tap Center Orb to Wake</span>
               <span className="mx-2 text-slate-600" aria-hidden="true">·</span>
-              <span>{offlineMode ? 'Offline Basic Commands' : 'Online AI Mode'}</span>
+              <span>{offlineMode ? 'Offline Commands' : 'Online AI'}</span>
             </p>
           </div>
 
@@ -438,17 +450,17 @@ export function LauncherHomeView({
                 )}
                 <button
                   type="button"
-                  onClick={handleVolumeUpTriggerPress}
-                  aria-label="Press Volume Plus twice to activate Hidayat AI"
-                  title="Press twice quickly (or press + key twice)"
+                  onClick={registerCenterOrbTap}
+                  aria-label="Double-tap Center Orb to wake Hidayat AI with spoken greeting"
+                  title="Tap twice quickly (or double-tap anywhere on the center AI Orb)"
                   className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
-                    volPressArmed
+                    orbTapArmed
                       ? 'border-blue-400 bg-blue-600/30 text-blue-100'
                       : 'border-slate-700 bg-[#0d1428] hover:bg-slate-800 text-slate-200'
                   }`}
                 >
-                  <Volume2 className="w-4 h-4" />
-                  {volPressArmed ? 'Vol + (1/2)' : 'Vol + ×2'}
+                  <Fingerprint className="w-4 h-4" />
+                  {orbTapArmed ? 'Tap Orb Again (1/2)' : 'Double-Tap Center Orb'}
                 </button>
                 <button
                   type="button"
@@ -468,7 +480,7 @@ export function LauncherHomeView({
                   ) : (
                     <>
                       <Mic className="w-4 h-4" />
-                      Speak Command
+                      Speak Now
                     </>
                   )}
                 </button>
@@ -566,8 +578,8 @@ export function LauncherHomeView({
             </div>
           </div>
 
-          {/* Speech Speed, Volume, Offline & Accessibility Controls */}
-          <div className="grid grid-cols-2 gap-3 pt-1">
+          {/* Speech Speed, Volume, and Battery-Saving Standby Orb Brightness */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
             <label className="block text-xs text-slate-400">
               <div className="flex justify-between mb-1">
                 <span>Speech Speed</span>
@@ -600,6 +612,22 @@ export function LauncherHomeView({
                 value={volume}
                 onChange={(e) => onVolumeChange(Number(e.target.value))}
                 className="w-full accent-violet-500 cursor-pointer"
+              />
+            </label>
+
+            <label className="block text-xs text-slate-400">
+              <div className="flex justify-between mb-1">
+                <span>Standby Orb Dim</span>
+                <span className="font-mono tabular-nums text-slate-200">{Math.round(orbIdleDimness * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                min="0.22"
+                max="0.85"
+                step="0.03"
+                value={orbIdleDimness}
+                onChange={(e) => onOrbIdleDimnessChange(Number(e.target.value))}
+                className="w-full accent-blue-500 cursor-pointer"
               />
             </label>
           </div>

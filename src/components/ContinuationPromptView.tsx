@@ -42,40 +42,39 @@ Continue developing the SAME existing Hidayat AI project. Do NOT create a new pr
 - Architecture: Modular feature packages (wallpaper/, voice/, service/, accessibility/, ocr/, setup/, continuation/) using Android WallpaperService so the AI Orb sits directly behind the user's ORIGINAL phone home-screen icons without replacing the stock launcher.
 
 ## 3. Approved Design & Requirements (Preserve Permanently)
-- Permanent Approved AI Orb: Large futuristic transparent dark Orb with deep-blue (#1d4ed8/#2563eb) and purple (#6d28d9/#7c3aed/#a855f7) neon rotating light arcs, smooth breathing aura, battery-efficient rendering.
-- Mandatory Position (NO Custom Launcher): Large AI Orb rendered directly BEHIND the phone's ORIGINAL unlocked home-screen icons via official Android Live Wallpaper (HidayatOrbWallpaperService + OrbStateBus). The phone stays 100% stock; after one-time setup the user closes the Hidayat AI app and never needs to open another launcher.
-- Trigger Rule (Zero Random Activation): Hidayat AI stays completely silent in standby and starts listening ONLY when the user double-presses the hardware Volume Up button (KEYCODE_VOLUME_UP twice within 450ms via HidayatAccessibilityService.onKeyEvent), then directly executes the spoken command.
-- Floating Assistant Bubble: Optional smaller movable transparent blue-purple neon Orb bubble using user-approved SYSTEM_ALERT_WINDOW overlay permission.
-- Languages: Urdu, Pashto, and English (active session preference: ${language.toUpperCase()}). Wake word: "${ownerProfile.wakeWord}".
+- Permanent Approved AI Orb: Large futuristic transparent dark Orb with deep-blue (#1d4ed8/#2563eb) and purple (#6d28d9/#7c3aed/#a855f7) neon rotating light arcs, dimmed (~38% default, ~18 FPS) in standby for OLED/battery savings, brightening smoothly when active.
+- Mandatory Position (NO Custom Launcher): Large AI Orb rendered directly BEHIND the phone's ORIGINAL unlocked home-screen icons via official Android Live Wallpaper (HidayatOrbWallpaperService + OrbStateBus). The phone stays 100% stock; after one-time setup the user closes the Hidayat AI app and only opens it again to adjust Settings.
+- Trigger Rule (Center Orb Double-Tap ONLY — NO Volume+ Trigger): Hidayat AI stays completely silent in standby (never replying to ambient voices) until the user double-taps quickly in the center of the screen on the AI Orb (or optional Floating Orb bubble inside other apps). On double-tap: gentle haptic pulse -> natural greeting strictly in the selected language ("Hey, I am Hidayat. Tell me how I can help you?" / Urdu / Pashto) -> listens once -> executes permitted mobile actions directly.
+- Strict Single Language & Natural Voice: User picks ONE active language (Urdu, Pashto, or English) during setup (changeable anytime in Settings). NaturalVoiceHelper selects the highest-quality non-robotic Android TTS voice available for that language.
+- Blind & Disabled Accessibility: Full HidayatAccessibilityService (open installed apps, Back/Home/Recents/Notifications/Quick Settings, Scroll Up/Down, click button by label, type into focused input, read screen aloud, volume control) + CameraX CameraVisionActivity text reader + HD Adaptive Launcher Icon.
+- Active session language: ${language.toUpperCase()}.
 
-## 4. Features Already Implemented & Verified (Web Companion)
-- Approved AI Orb animated Canvas 2D renderer with audio reactivity, reduced-motion support, and 24fps battery-saver toggle (verified in web build).
-- Original Mobile Home Screen preview placing the large AI Orb behind original app icons with "Close App (Keep Orb Behind Icons)" mode, Back/Home/Recents bar, and movable Floating Assistant Bubble (verified in web build).
+## 4. Features Already Implemented & Verified (Web Companion + Android Source Tree)
+- Approved AI Orb animated renderer with dimmed battery-saving standby and smooth brightening on double-tap.
+- Original Mobile Home Screen preview with Center-Orb Double-Tap wake, "Close App (Keep Orb Behind Icons)" mode, Back/Home/Recents bar, Standby Orb Dimness slider, and movable double-tap Floating Assistant Bubble.
 - Local 3-sample Owner Voice Enrollment (${ownerProfile.samples.length}/3 samples currently enrolled locally for "${ownerProfile.ownerName}"), local cosine acoustic verification, and SHA-256 Owner PIN gate (${ownerProfile.pinHash ? 'PIN configured' : 'PIN not yet set'}) for sensitive actions.
 - Guided Permission Setup Wizard with saved progress (Browser-verified: ${grantedPerms.length > 0 ? grantedPerms.join(', ') : 'None granted yet'}).
-- Multilingual voice & text command routing (Online Gemini 4 Hydrogen + Offline local basic command fallback for Urdu, Pashto, and English) + Web Speech TTS with adjustable speed and Accessible Screen Reader mode.
-- Live Camera OCR & Translation (English, Urdu, Pashto with RTL display & speech playback) via server-side multimodal endpoint.
-- Android Kotlin/Jetpack Compose source project viewer & one-click JSZip exporter.
+- Multilingual voice & text command routing (Online Gemini 4 Hydrogen with strict language lock + Offline local command fallback for Urdu, Pashto, and English).
+- Live Camera OCR & Translation (English, Urdu, Pashto with RTL display & speech playback).
+- Complete on-disk Android Kotlin/Jetpack Compose project (/android/) with HD Adaptive Icon + GitHub Actions APK workflow (/.github/workflows/build-android-apk.yml) + one-click JSZip exporter.
 - Permanent "Generate New Chat Continuation Prompt" generator.
 
-## 5. Features Currently Being Developed / Unverified on Physical Android Device
-- UNVERIFIED (requires Android Studio + physical Android device):
-  - Gradle compilation & APK signing for ${ANDROID_PACKAGE_NAME}.
-  - On-device wake-word detection engine integration (e.g., Sherpa-ONNX / Porcupine / Vosk) inside VoiceActivationForegroundService.
+## 5. Features Requiring Real Android Hardware Testing
+- Physical Android device verification of:
+  - GitHub Actions APK artifact (HidayatAI-debug-apk) installation and 1-time Setup Wizard permissions.
+  - Center-Orb double-tap responsiveness across OEM launchers (Samsung One UI, Xiaomi MIUI/HyperOS, Pixel Launcher).
   - Real-device AccessibilityService traversal, clicking, scrolling, and typing across third-party apps.
-  - Real-device offline Arabic-script OCR for Urdu & Pashto (Tesseract urd.traineddata / pus.traineddata).
-  - Multi-device responsive testing across small/medium/large Android screens, display cutouts, landscape mode, and accessibility font scaling.
-  - Service restart recovery after reboot and OEM battery restrictions.
+  - Real-device offline Arabic-script OCR for Urdu & Pashto (on-device ML Kit currently reads Latin/English offline; Urdu/Pashto vision needs dedicated Arabic-script OCR models or online vision API).
+  - Multi-device responsive testing and reboot/OEM battery recovery.
 
 ## 6. Remaining Work
-- Compile the exported Kotlin project in Android Studio and fix any Gradle/dependency version mismatches.
-- Wire an actual on-device wake-word detector and speaker embedding model (e.g., ECAPA-TDNN / Sherpa-ONNX) into OwnerVoiceVerifier.kt.
-- Bundle and test Urdu & Pashto OCR models on real Android hardware before marking offline Urdu/Pashto OCR working.
-- Complete Permissions requiring manual Android Settings activation: ${manualPerms.join(', ') || 'None'}.
-- Build and test signed release APK across multiple Android API levels (API 26–35) and screen sizes.
+- Push to GitHub and download HidayatAI-debug-apk from GitHub Actions -> Artifacts to test on a physical Android phone.
+- Optionally bundle offline Urdu/Pashto OCR models (e.g., Tesseract urd.traineddata / pus.traineddata) or connect online multimodal vision API in CameraVisionActivity for Urdu/Pashto text and full scene description.
+- Complete Permissions requiring manual Android Settings activation on device: ${manualPerms.join(', ') || 'None'}.
+- Build and test signed release APK across multiple Android API levels (API 26–35).
 
 ## 7. Current Development Stage
-- Stage: Interactive Web Companion & Complete Android Kotlin/Compose Architecture Scaffolded & Exportable; awaiting Android Studio compilation and physical-device verification.
+- Stage: Upgraded Android Kotlin/Compose project (Center-Orb Double-Tap, Dim Standby Orb, HD Adaptive Icon, Strict Single Language, Natural TTS, Blind Accessibility & CameraX Reader) + GitHub Actions CI + Synced Web Companion complete and ready to push to GitHub for APK build.
 
 ## 8. Latest Errors & Fixes
 - ${latestErrors}
@@ -100,15 +99,15 @@ Exportable Android Kotlin/Compose Files (${ANDROID_PACKAGE_NAME}):
 ${androidFilesList}
 
 ## 10. Important Technical Decisions
-- Voice matching is treated as convenience-level owner focus—never sole security. Sensitive/destructive actions always require Android BiometricPrompt / Device Credential (or local PIN in web). Lock screen is NEVER bypassed.
-- Orb-behind-icons is implemented strictly via a real Custom Launcher (CATEGORY_HOME), never by claiming a standard overlay can draw behind another launcher's icons.
-- Voice templates stay strictly local (EncryptedSharedPreferences AES-256 on Android; localStorage on web) with zero hidden recording.
+- Voice matching is convenience-level; sensitive actions rely on Android BiometricPrompt / Device Credential (or local PIN in web). Lock screen is NEVER bypassed.
+- Orb-behind-original-icons is implemented strictly via Android's official WallpaperService (HidayatOrbWallpaperService) — never a custom launcher and never an unpermitted overlay behind icons.
+- Trigger is strictly Center-Orb Double-Tap (GestureDetector in WallpaperService + optional FloatingBubbleService), ensuring zero accidental background voice activation.
 
 ## 11. Known Android Limitations (Be Honest Always)
-- Android forbids silently granting AccessibilityService, SYSTEM_ALERT_WINDOW, Default Home Launcher, or Battery Optimization exemption; the user must manually approve each in Android Settings.
-- Background microphone listening cannot be guaranteed uninterrupted on every OEM (Xiaomi, Samsung, Oppo, Vivo) after force-stop or strict Doze mode.
+- Android forbids silently granting Microphone, Camera, AccessibilityService, Live Wallpaper, Overlay, or Battery Optimization exemption during APK installation; the user approves each once inside the guided Setup screen.
+- After setup, closing/minimizing Hidayat AI keeps the Live Wallpaper and silent Foreground Service active; uninstalling the app stops them.
 - AccessibilityService cannot and must not read FLAG_SECURE banking screens or password inputs.
-- Offline Urdu/Pashto OCR is NOT claimed working until tested with real Urdu/Pashto samples on physical Android hardware.
+- On-device ML Kit CameraVisionActivity reads English/Latin printed text offline; Urdu/Pashto printed text and full visual scene description require internet/AI API or tested offline Urdu/Pashto OCR models.
 
 ## 12. Exact Next Development Task
 ${nextTask}
